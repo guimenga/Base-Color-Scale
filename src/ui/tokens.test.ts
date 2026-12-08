@@ -76,6 +76,9 @@ const NON_TEXT_PAIRS: [string, string][] = [
   ['--bcs-graph-line', '--bcs-bg-secondary'],
   ['--bcs-graph-line', '--bcs-graph-limit'],
   ['--figma-color-border-selected', '--bcs-bg'],
+  // Contrast grid: AAA and AA cells stand out from the card; AA Large and Fail are told apart by text (legend, tooltip, table).
+  ['--bcs-grid-aaa', '--bcs-bg'],
+  ['--bcs-grid-aa', '--bcs-bg'],
 ]
 
 const BADGES = ['pass', 'large', 'fail', 'neutral', 'info']

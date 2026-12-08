@@ -46,27 +46,6 @@
   box-shadow: inset 0 0 0 1px var(--bcs-error-text);
 }
 
-.colorRow {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: var(--bcs-radius);
-  background: var(--bcs-bg-secondary);
-  padding-left: 6px;
-}
-
-.colorRow > :nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-
-.swatch {
-  flex: 0 0 14px;
-  height: 14px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--bcs-swatch-edge);
-}
-
 .radioGroup {
   border: 0;
   margin: 0;
@@ -186,6 +165,11 @@
 }
 
 .bigSwatch {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
   height: 40px;
   border-radius: var(--bcs-radius);
   box-shadow: inset 0 0 0 1px var(--bcs-swatch-edge);

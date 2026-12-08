@@ -3,6 +3,8 @@ import type { RoleSpec, ScaleParams } from '../engine/colorEngine'
 export type InputFormat = 'hex' | 'hsl' | 'oklch'
 export type PreviewTab = 'in-use' | 'curves' | 'contrast' | 'variables' | 'ui'
 export type PreviewMode = 'light' | 'dark'
+/** The color picker's 2D area: HSV (saturation × brightness) or OKLCH (chroma × lightness). */
+export type PickerMode = 'hsv' | 'oklch'
 
 export type ActiveView = { kind: 'scale'; scaleId: string } | { kind: 'system' } | { kind: 'new' }
 
@@ -47,6 +49,7 @@ export interface UiPrefs {
   previewTab: PreviewTab
   previewMode: PreviewMode
   apca: boolean
+  pickerMode: PickerMode
 }
 
 export interface PluginState {

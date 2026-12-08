@@ -3,7 +3,7 @@ import { emit, on } from '@create-figma-plugin/utilities'
 import { h } from 'preact'
 import { useEffect, useMemo, useReducer, useRef } from 'preact/hooks'
 
-import type { ResizeHandler, SaveStateHandler, SelectionChangedHandler, StateLoadedHandler, UiReadyHandler } from '../types/events'
+import type { OperationResultHandler, ResizeHandler, SaveStateHandler, SelectionChangedHandler, StateLoadedHandler, UiReadyHandler } from '../types/events'
 import styles from './App.css'
 import { Panel } from './layout/Panel'
 import { Preview } from './layout/Preview'
@@ -23,10 +23,14 @@ export function App() {
     const offSel = on<SelectionChangedHandler>('SELECTION_CHANGED', ({ hasSolidFill, hex }) => {
       dispatch({ type: 'SELECTION', hasSolidFill, hex })
     })
+    const offResult = on<OperationResultHandler>('OPERATION_RESULT', () => {
+      dispatch({ type: 'LOCAL', patch: { busy: false } })
+    })
     emit<UiReadyHandler>('UI_READY')
     return () => {
       offLoaded()
       offSel()
+      offResult()
     }
   }, [])
 

@@ -1,31 +1,19 @@
-import { Button, Dropdown, IconButton, IconEyedropperSmall24, SegmentedControl, Textbox } from '@create-figma-plugin/ui'
+import { Button, Dropdown, SegmentedControl, Textbox } from '@create-figma-plugin/ui'
 import { emit, once } from '@create-figma-plugin/utilities'
 import { h } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 
-import { parseColor, rgbToHex, type ScaleParams } from '../../engine/colorEngine'
+import { parseColor, rgbToHex, type RGB, type ScaleParams } from '../../engine/colorEngine'
 import { bareHex, colorInputText } from '../../lib/format'
 import { nameErrorMessage, validateScaleName } from '../../lib/names'
 import { nearestIndex } from '../../lib/scaleEdits'
 import type { ReadSelectionColorHandler, SelectionColorHandler } from '../../types/events'
 import type { InputFormat } from '../../types/state'
+import { ColorField } from '../components/ColorField'
 import { Section } from '../components/Section'
 import { useScaleModel } from '../model'
 import { useStore } from '../store'
 import styles from './panel.css'
-
-interface EyeDropperResult {
-  sRGBHex: string
-}
-interface EyeDropperLike {
-  open: () => Promise<EyeDropperResult>
-}
-type EyeDropperCtor = new () => EyeDropperLike
-
-function eyeDropper(): EyeDropperCtor | null {
-  const w = window as unknown as { EyeDropper?: EyeDropperCtor }
-  return typeof w.EyeDropper === 'function' ? w.EyeDropper : null
-}
 
 const FORMAT_OPTIONS = [
   { value: 'hex', children: 'HEX' },
@@ -103,16 +91,7 @@ export function SourceSection() {
     emit<ReadSelectionColorHandler>('READ_SELECTION_COLOR')
   }
 
-  const Dropper = eyeDropper()
-  const pickWithEyedropper = async (): Promise<void> => {
-    if (!Dropper) return
-    try {
-      const res = await new Dropper().open()
-      setSource(formatted(res.sRGBHex, format))
-    } catch {
-      // Cancelled.
-    }
-  }
+  const pickColor = (rgb: RGB): void => setSource(colorInputText(rgb, rgbToHex(rgb), format))
 
   const pinMode = model.params.pinMode
   const autoIndex = result.pinIndex !== null && model.params.pinStep === 'auto' ? result.pinIndex : nearestIndex(result)
@@ -168,22 +147,18 @@ export function SourceSection() {
         <label class={styles.label} for="base-color">
           Base color
         </label>
-        <div class={colorValid ? styles.colorRow : `${styles.colorRow} ${styles.inputInvalid}`}>
-          <span class={styles.swatch} style={{ background: result.source.hex }} aria-hidden="true" />
-          <Textbox
-            id="base-color"
-            value={colorText}
-            onValueInput={setSource}
-            spellCheck={false}
-            aria-invalid={!colorValid}
-            aria-describedby={colorValid ? undefined : 'base-color-error'}
-          />
-          {Dropper ? (
-            <IconButton onClick={() => void pickWithEyedropper()} aria-label="Pick a color from the screen" title="Pick a color from the screen">
-              <IconEyedropperSmall24 />
-            </IconButton>
-          ) : null}
-        </div>
+        <ColorField
+          id="base-color"
+          label="Base color"
+          text={colorText}
+          onTextInput={setSource}
+          rgb={result.source.rgb}
+          format={format}
+          onFormatChange={setFormat}
+          onPick={pickColor}
+          invalid={!colorValid}
+          describedBy={colorValid ? undefined : 'base-color-error'}
+        />
         {colorValid ? null : (
           <p id="base-color-error" class={styles.error} role="alert">
             Use HEX, HSL or OKLCH

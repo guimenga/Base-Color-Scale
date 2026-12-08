@@ -24,7 +24,7 @@ function LockIcon() {
   )
 }
 
-function PinIcon() {
+export function PinIcon() {
   return (
     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
       <path d="M4 1.5h4M5 1.5v3L3 7h6L7 4.5v-3M6 7v3.5" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />

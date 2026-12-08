@@ -1,0 +1,166 @@
+.picker {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-bg);
+  box-shadow: var(--bcs-popover-shadow);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mode {
+  flex: 0 0 auto;
+}
+
+.hint {
+  color: var(--bcs-text-secondary);
+  white-space: nowrap;
+}
+
+.area {
+  position: relative;
+  height: 160px;
+  border-radius: var(--bcs-radius);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+/* HSV: white → hue left to right, then transparent → black top to bottom. Color-model gradients, not theme colors. */
+.hsvShade {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(to top, black, transparent),
+    linear-gradient(to right, white, transparent);
+}
+
+/* OKLCH: transparent pixels are outside sRGB and show this hatch. */
+.areaOklch {
+  background: repeating-linear-gradient(-45deg, var(--bcs-hatch-a) 0 4px, var(--bcs-hatch-b) 4px 8px);
+}
+
+.plane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  image-rendering: auto;
+}
+
+.thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--bcs-ink-light),
+    0 0 0 3px var(--bcs-swatch-edge),
+    0 1px 3px 2px var(--bcs-swatch-edge);
+}
+
+.thumb:focus-visible,
+.hueThumb:focus-visible {
+  outline: 2px solid var(--bcs-focus);
+  outline-offset: 3px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hue {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  margin: 0 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.hueHsv {
+  background: linear-gradient(
+    to right,
+    hsl(0 100% 50%),
+    hsl(60 100% 50%),
+    hsl(120 100% 50%),
+    hsl(180 100% 50%),
+    hsl(240 100% 50%),
+    hsl(300 100% 50%),
+    hsl(360 100% 50%)
+  );
+}
+
+.hueCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+}
+
+.hueThumb {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow:
+    inset 0 0 0 2px var(--bcs-ink-light),
+    0 0 0 1px var(--bcs-swatch-edge),
+    0 1px 3px 1px var(--bcs-swatch-edge);
+}
+
+.format {
+  flex: 0 0 auto;
+  height: var(--bcs-control-height);
+  padding: 0 4px;
+  border: 1px solid var(--bcs-border);
+  border-radius: var(--bcs-radius);
+  background: var(--bcs-bg);
+  color: var(--bcs-text);
+  font: inherit;
+}
+
+.fieldGroup {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  height: var(--bcs-control-height);
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--bcs-radius);
+  background: var(--bcs-bg-secondary);
+  color: var(--bcs-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.field:focus-visible,
+.format:focus-visible {
+  outline: 2px solid var(--bcs-focus);
+  outline-offset: -1px;
+}

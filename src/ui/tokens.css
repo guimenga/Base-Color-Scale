@@ -30,6 +30,13 @@ html.figma-light {
   --bcs-graph-limit: #cfe6fa;
   --bcs-graph-line: #1e1e1e;
   --bcs-graph-point: #ffffff;
+  --bcs-hatch-a: #f5f5f5;
+  --bcs-hatch-b: #e0e0e0;
+  --bcs-grid-aaa: #1e1e1e;
+  --bcs-grid-aa: #6e6e6e;
+  --bcs-grid-large: #c4c4c4;
+  --bcs-grid-fail: #ffffff;
+  --bcs-popover-shadow: 0 2px 14px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.1);
 
   /* Figma variables used by @create-figma-plugin/ui components. */
   --figma-color-bg-brand: #006fd1;
@@ -69,6 +76,13 @@ html.figma-dark {
   --bcs-graph-limit: #2f4a63;
   --bcs-graph-line: #ffffff;
   --bcs-graph-point: #2c2c2c;
+  --bcs-hatch-a: #383838;
+  --bcs-hatch-b: #4a4a4a;
+  --bcs-grid-aaa: #ffffff;
+  --bcs-grid-aa: #b3b3b3;
+  --bcs-grid-large: #6e6e6e;
+  --bcs-grid-fail: #2c2c2c;
+  --bcs-popover-shadow: 0 2px 14px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12);
 
   --figma-color-bg-brand: #006fd1;
   --figma-color-bg-brand-hover: #005bad;
@@ -129,6 +143,11 @@ body {
 :focus-visible {
   outline: 2px solid var(--bcs-focus);
   outline-offset: 1px;
+}
+
+/* Library checkboxes: the unchecked box outline must reach 3:1 (SC 1.4.11); Figma's default border is too light. */
+label > input[type='checkbox']:not(:checked):not(:indeterminate) + div {
+  border-color: var(--bcs-control-border);
 }
 
 .bcs-visually-hidden {

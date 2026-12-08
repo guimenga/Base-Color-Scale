@@ -1,5 +1,6 @@
 import type { EventHandler } from '@create-figma-plugin/utilities'
 
+import type { PalettePayload } from './palette'
 import type { PluginState, WindowSize } from './state'
 
 // main → UI ------------------------------------------------------------------
@@ -20,6 +21,12 @@ export type SelectionColorResult = { hex: string } | { error: string }
 export interface SelectionColorHandler extends EventHandler {
   name: 'SELECTION_COLOR'
   handler: (payload: SelectionColorResult) => void
+}
+
+/** Result of a write action (palette, variables). The main thread has already shown a toast. */
+export interface OperationResultHandler extends EventHandler {
+  name: 'OPERATION_RESULT'
+  handler: (payload: { ok: boolean; message: string }) => void
 }
 
 // UI → main ------------------------------------------------------------------
@@ -50,4 +57,10 @@ export interface NotifyHandler extends EventHandler {
   handler: (message: string) => void
 }
 
-// Later phases: ADD_PALETTE (Phase 2), WRITE_PRIMITIVES (Phase 3), WRITE_SEMANTIC (Phase 5), OPERATION_RESULT.
+/** "Add palette to file" (SPEC §11). One undo step. */
+export interface AddPaletteHandler extends EventHandler {
+  name: 'ADD_PALETTE'
+  handler: (payload: PalettePayload) => void
+}
+
+// Later phases: WRITE_PRIMITIVES (Phase 3), WRITE_SEMANTIC (Phase 5).

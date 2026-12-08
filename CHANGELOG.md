@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+### Phase 2 — Contrast + canvas (R5)
+
+#### Added
+- **Contrast tab.** The header shows "{scale} · WCAG 2.2" and a summary ("11/11 reach AA with white or black · white text from 600").
+  - **White & black:** each step gets a card with "Aa" in white and black, the step name, a pin icon on the pinned step, and its white and black ratios with level badges.
+  - **Custom bg:** a color field with the picker. Each card shows the step on that background with one ratio. The background color lasts for the session and is not saved in the file.
+  - **APCA Lc:** an info-only checkbox (`ui.apca`, off by default). It adds an "Lc" value under each ratio.
+  - **Contrast grid:** text step (rows) on background step (columns), colored by level, with a legend.
+  - **Grid tooltips:** hover a cell, or focus the grid and use the arrow keys, to see e.g. "700 on 100 · 5.40:1 AA". A visually hidden table carries every ratio for screen readers.
+- **Output › Canvas.**
+  - Layout: Grid, Row or Column.
+  - Scales: the selected scale, or all scales.
+  - Labels: step name, HEX + OKLCH, WCAG 2.2 on white/black, contrast grid, APCA Lc.
+  - **Replace existing palette** is checked by default. It isn't saved to the file.
+  - Variables is shown but disabled until Phase 3.
+  - With Output › Canvas open, the footer has a single primary "Add palette to file" (R5). Otherwise it shows the two R2 buttons.
+- **Add palette to file** (`ADD_PALETTE` → `OPERATION_RESULT`). The UI builds the payload (`src/lib/palette.ts`) with every final value, and the main thread (`src/main/palette.ts`) only draws it.
+  - It creates "Palette / {scale}" with auto-layout throughout: a header, 120 × 80 swatch cards (grid wraps at 6) and an optional contrast-grid frame with a legend.
+  - Each new frame is centered in the viewport, selected and scrolled into view.
+  - With "Replace existing" checked, a frame on the current page whose pluginData `bcs:palette` matches the scale is rebuilt in place, and its position is kept.
+  - Swatch fills are bound to variables when `variableIds` exist (ready for Phase 3).
+  - Inter Regular, Medium and Semi Bold are loaded first. If Inter is missing, the plugin uses the first of Roboto, Helvetica Neue, Helvetica or Arial that is available, otherwise the first family with a Regular style.
+  - The whole write is one undo step (`figma.commitUndo()`), and a toast confirms it ("Added palette for brand").
+- **Color picker** (requested during Phase 2; not in the spec). Clicking a color swatch opens a popover in three places: the Source base color, the Contrast custom background, and the step inspector's swatch, where the picked color becomes an L/C/H override clamped like the override fields.
+  - **Mode switch:** HSV (saturation × brightness) or OKLCH (chroma × lightness, with the area outside sRGB hatched). The mode is saved in `ui.pickerMode`.
+  - **Hue:** a hue slider and an eyedropper (when the runtime supports one).
+  - **Values:** fields in HEX, HSL or OKLCH. This format is the same setting as the panel's Format control, so changing one changes the other.
+  - **No alpha:** scales are always opaque.
+  - **Keyboard:** the arrow keys move the area thumb and the hue (Shift for bigger steps), Esc closes the picker and returns focus to the swatch, and clicking outside also closes it.
+  - **Live updates:** while you drag, the preview recomputes at most once per animation frame.
+- Pure helpers with tests (`src/lib/contrast.ts`, `palette.ts`, `picker.ts`; 15 tests). Token tests cover the new grid colors.
+
+#### Fixed
+- Checkbox outlines now use `--bcs-control-border` (3:1). Figma's default checkbox border is too light (SC 1.4.11).
+
+#### Decisions (please confirm)
+- **APCA** is shown as a rounded magnitude ("Lc 92"). Its sign isn't shown because the ink already tells which way round the colors are.
+- **Contrast grid colors:** the preview grid uses grays by level (light theme: AAA `#1E1E1E`, AA `#6E6E6E`, AA Large `#C4C4C4`, Fail white with a border), as in the design. In the dark theme the grays are inverted. The canvas grid uses the light grays and adds the ratio to one decimal, floored.
+- **Palette frame header:** the frame starts with the scale name and a details line (source HEX, pin, step count, "WCAG 2.2"). The spec doesn't mention a header.
+- **Pin marker on the canvas:** the pinned step's name reads "400 · pinned".
+
+#### Still disabled
+- Variables output and "Add to library" (Phase 3), "+" and System (Phases 4–5), Dark preview mode.
+
+### Engine
+- No changes to `colorEngine.ts` or its fixtures.
+
 ### Phase 1 — Engine + one scale (R1, R2, R3)
 
 #### Added

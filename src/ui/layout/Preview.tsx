@@ -3,6 +3,7 @@ import { h } from 'preact'
 import { useRef } from 'preact/hooks'
 
 import type { PreviewTab } from '../../types/state'
+import { ContrastPreview } from '../preview/Contrast'
 import { CurvesPreview } from '../preview/Curves'
 import { InUse } from '../preview/InUse'
 import { NewScalePreview } from '../preview/NewScalePreview'
@@ -18,8 +19,8 @@ const TABS: { id: PreviewTab; label: string }[] = [
   { id: 'ui', label: 'UI' },
 ]
 
-/** Tabs built in Phase 1; the others arrive with Phases 2, 3 and 5. */
-const AVAILABLE: PreviewTab[] = ['in-use', 'curves']
+/** Tabs built so far; Variables arrives with Phase 3 and UI with Phase 5. */
+const AVAILABLE: PreviewTab[] = ['in-use', 'curves', 'contrast']
 
 export function Preview() {
   const { state, dispatch } = useStore()
@@ -76,7 +77,7 @@ export function Preview() {
         </div>
       </div>
       <div id="preview-panel" class={styles.content} role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {isNew ? <NewScalePreview /> : tab === 'curves' ? <CurvesPreview /> : <InUse />}
+        {isNew ? <NewScalePreview /> : tab === 'curves' ? <CurvesPreview /> : tab === 'contrast' ? <ContrastPreview /> : <InUse />}
       </div>
     </main>
   )

@@ -29,7 +29,7 @@ export function defaultState(): PluginState {
     activeView: { kind: 'new' },
     system: null,
     output: structuredCloneSafe(DEFAULT_OUTPUT),
-    ui: { previewTab: 'in-use', previewMode: 'light', apca: false },
+    ui: { previewTab: 'in-use', previewMode: 'light', apca: false, pickerMode: 'hsv' },
   }
 }
 
@@ -196,6 +196,7 @@ export function migrateState(raw: string): PluginState | null {
     if (oneOf(ui.previewTab, PREVIEW_TABS)) state.ui.previewTab = ui.previewTab
     if (oneOf(ui.previewMode, ['light', 'dark'] as const)) state.ui.previewMode = ui.previewMode
     if (isBool(ui.apca)) state.ui.apca = ui.apca
+    if (oneOf(ui.pickerMode, ['hsv', 'oklch'] as const)) state.ui.pickerMode = ui.pickerMode
   }
   // System roles are validated in Phase 5; until then a stored system is kept as is.
   if (isObj(data.system) && Array.isArray(data.system.roles) && Array.isArray(data.system.editedRoles)) {

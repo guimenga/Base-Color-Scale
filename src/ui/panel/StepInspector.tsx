@@ -1,11 +1,12 @@
 import { Button, IconButton, IconChevronDown16, IconCopySmall24, TextboxNumeric, Toggle } from '@create-figma-plugin/ui'
 import { h } from 'preact'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 
-import { contrastRatio, formatRatio, wcagTextLevel, type ScaleStep } from '../../engine/colorEngine'
+import { contrastRatio, formatRatio, rgbToOklch, wcagTextLevel, type RGB, type ScaleStep } from '../../engine/colorEngine'
 import { formatHsl, formatOklch } from '../../lib/format'
 import { clampChroma, clampLightness, hasOverride, resetStep, setLocked, setOverride, wrapHue } from '../../lib/scaleEdits'
-import type { ScaleConfig } from '../../types/state'
+import type { InputFormat, ScaleConfig } from '../../types/state'
+import { ColorPicker } from '../components/ColorPicker'
 import { Badge, LevelBadge } from '../components/RatioBadge'
 import { useScaleModel } from '../model'
 import { useStore } from '../store'
@@ -60,6 +61,44 @@ function OverrideInput({ id, label, value, digits, onCommit }: { id: string; lab
   )
 }
 
+/** The step swatch; clicking it opens the color picker, which writes an L/C/H override. */
+function StepSwatch({ step, format, onFormatChange, onPick }: { step: ScaleStep; format: InputFormat; onFormatChange: (f: InputFormat) => void; onPick: (rgb: RGB) => void }) {
+  const { state, dispatch } = useStore()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLButtonElement>(null)
+  return (
+    <div>
+      <button
+        ref={ref}
+        type="button"
+        class={styles.bigSwatch}
+        style={{ background: step.hex }}
+        aria-label={`Step ${step.name} ${step.hex}: open color picker`}
+        title="Open color picker (sets an override)"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      />
+      {open && ref.current ? (
+        <ColorPicker
+          rgb={step.rgb}
+          format={format}
+          onFormatChange={onFormatChange}
+          mode={state.doc.ui.pickerMode}
+          onModeChange={(m) => dispatch({ type: 'SET_UI', patch: { pickerMode: m } })}
+          onChange={onPick}
+          onClose={(returnFocus) => {
+            setOpen(false)
+            if (returnFocus) ref.current?.focus()
+          }}
+          anchor={ref.current}
+          label={`Step ${step.name}`}
+        />
+      ) : null}
+    </div>
+  )
+}
+
 function bestText(step: ScaleStep, steps: ScaleStep[]): { step: ScaleStep; ratio: number } {
   let best = steps[0]
   let ratio = 0
@@ -105,7 +144,16 @@ export function StepInspector() {
             {step.pinned ? <Badge tone="info">Source</Badge> : null} {edited ? <Badge tone="neutral">Edited</Badge> : null}
           </span>
         </div>
-        <div class={styles.bigSwatch} style={{ background: step.hex }} role="img" aria-label={`Swatch ${step.hex}`} />
+        <StepSwatch
+          step={step}
+          format={config.inputFormat}
+          onFormatChange={(f) => update((s) => ({ ...s, inputFormat: f }))}
+          onPick={(rgb) => {
+            const o = rgbToOklch(rgb)
+            const l = clampLightness(result, index, o.l)
+            update((s) => setOverride(s, index, { l, c: clampChroma(l, o.h, o.c), h: wrapHue(o.h) }))
+          }}
+        />
         <div>
           <CopyRow label="HEX" value={step.hex} />
           <CopyRow label="OKLCH" value={formatOklch(step.oklch)} />

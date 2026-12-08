@@ -3,7 +3,7 @@ import { useContext } from 'preact/hooks'
 
 import { parseColor, type ScaleParams } from '../engine/colorEngine'
 import { createScaleConfig, defaultParams, defaultState } from '../lib/state'
-import type { ActiveView, InputFormat, PluginState, PreviewTab, ScaleConfig } from '../types/state'
+import type { ActiveView, CanvasPrefs, InputFormat, PluginState, PreviewTab, ScaleConfig, UiPrefs } from '../types/state'
 
 export const DEFAULT_SOURCE = '#FE6B1B'
 
@@ -28,6 +28,15 @@ export interface LocalState {
   selectedStep: number | null
   sections: Record<SectionId, boolean>
   selection: { hasSolidFill: boolean; hex?: string }
+  /** Contrast view: measure against white & black, or a custom background. */
+  contrastMode: 'bw' | 'custom'
+  /** Custom background, last valid color text. */
+  customBg: string
+  outputTab: 'canvas' | 'variables'
+  /** "Replace existing" for Add palette to file. Checked by default (SPEC §11). */
+  replaceExisting: boolean
+  /** A write action is running in the main thread. */
+  busy: boolean
 }
 
 export interface AppState {
@@ -46,6 +55,9 @@ export type Action =
   | { type: 'SET_TAB'; tab: PreviewTab }
   | { type: 'SELECT_STEP'; index: number | null }
   | { type: 'TOGGLE_SECTION'; id: SectionId; open?: boolean }
+  | { type: 'SET_CANVAS'; patch: Partial<Omit<CanvasPrefs, 'labels'>>; labels?: Partial<CanvasPrefs['labels']> }
+  | { type: 'SET_UI'; patch: Partial<Omit<UiPrefs, 'previewTab'>> }
+  | { type: 'LOCAL'; patch: Partial<Pick<LocalState, 'contrastMode' | 'customBg' | 'outputTab' | 'replaceExisting' | 'busy'>> }
 
 export function initialAppState(): AppState {
   return {
@@ -57,6 +69,11 @@ export function initialAppState(): AppState {
       selectedStep: null,
       sections: { source: true, scale: true, output: false },
       selection: { hasSolidFill: false },
+      contrastMode: 'bw',
+      customBg: '#F5F5F5',
+      outputTab: 'canvas',
+      replaceExisting: true,
+      busy: false,
     },
   }
 }
@@ -113,6 +130,15 @@ export function reducer(state: AppState, action: Action): AppState {
       const open = action.open ?? !state.local.sections[action.id]
       return { ...state, local: { ...state.local, sections: { ...state.local.sections, [action.id]: open } } }
     }
+    case 'SET_CANVAS': {
+      const canvas = state.doc.output.canvas
+      const next: CanvasPrefs = { ...canvas, ...action.patch, labels: { ...canvas.labels, ...action.labels } }
+      return { ...state, doc: { ...state.doc, output: { ...state.doc.output, canvas: next } } }
+    }
+    case 'SET_UI':
+      return { ...state, doc: { ...state.doc, ui: { ...state.doc.ui, ...action.patch } } }
+    case 'LOCAL':
+      return { ...state, local: { ...state.local, ...action.patch } }
   }
 }
 

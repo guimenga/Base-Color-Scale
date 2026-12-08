@@ -1,0 +1,65 @@
+import type { RoleSpec, ScaleParams } from '../engine/colorEngine'
+
+export type InputFormat = 'hex' | 'hsl' | 'oklch'
+export type PreviewTab = 'in-use' | 'curves' | 'contrast' | 'variables' | 'ui'
+export type PreviewMode = 'light' | 'dark'
+
+export type ActiveView = { kind: 'scale'; scaleId: string } | { kind: 'system' } | { kind: 'new' }
+
+export interface ScaleConfig {
+  /** Stable id. */
+  id: string
+  /** Slug: lowercase a–z, 0–9, '-'; unique; used in variable names. */
+  name: string
+  inputFormat: InputFormat
+  params: ScaleParams
+  /** Indices kept when curves change (stored as overrides). */
+  lockedSteps: number[]
+  /** Step name → Figma variable id, after a write. */
+  variableIds?: Record<string, string>
+}
+
+export interface SystemConfig {
+  roles: RoleSpec[]
+  editedRoles: string[]
+}
+
+export interface CanvasPrefs {
+  layout: 'grid' | 'row' | 'column'
+  scope: 'selected' | 'all'
+  labels: { step: boolean; hexOklch: boolean; wcag: boolean; contrastGrid: boolean; apca: boolean }
+}
+
+export interface VariablePrefs {
+  collectionName: string
+  namePattern: string
+  codeSyntax: boolean
+  hideFromPublishing: boolean
+  scaleIds: string[]
+}
+
+export interface OutputPrefs {
+  canvas: CanvasPrefs
+  variables: VariablePrefs
+}
+
+export interface UiPrefs {
+  previewTab: PreviewTab
+  previewMode: PreviewMode
+  apca: boolean
+}
+
+export interface PluginState {
+  version: 1
+  /** Order = rail order. */
+  scales: ScaleConfig[]
+  activeView: ActiveView
+  system: SystemConfig | null
+  output: OutputPrefs
+  ui: UiPrefs
+}
+
+export interface WindowSize {
+  width: number
+  height: number
+}

@@ -1,0 +1,180 @@
+.card {
+  padding: 16px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-bg);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.factTitle {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.factBody {
+  margin: 0;
+  color: var(--bcs-text-secondary);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bcs-text-secondary);
+}
+
+.info {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-brand-bg);
+  color: var(--bcs-brand-text);
+}
+
+.info p {
+  margin: 0;
+}
+
+.warnings {
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border-radius: var(--bcs-radius);
+  background: var(--bcs-badge-large-bg);
+  color: var(--bcs-badge-large-text);
+}
+
+/* Sample card (In use): drawn on a fixed white surface with the scale's colors. */
+.sample {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-sample-bg);
+  color: var(--bcs-sample-text);
+}
+
+.sampleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.alert {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.alert p {
+  margin: 0;
+}
+
+.alertTitle {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.link {
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.switch {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 8px;
+}
+
+.knob {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.progress {
+  flex: 0 0 120px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progressFill {
+  width: 66%;
+  height: 100%;
+}
+
+.caption {
+  margin: 0;
+  color: var(--bcs-sample-text-secondary);
+}
+
+.fail {
+  color: var(--bcs-badge-fail-text);
+  font-weight: 600;
+}
+
+@media (max-width: 799px) {
+  .caption {
+    display: none;
+  }
+  .facts {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.status {
+  margin: 0;
+}

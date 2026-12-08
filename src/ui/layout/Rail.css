@@ -1,0 +1,73 @@
+.rail {
+  flex: 0 0 var(--bcs-rail-width);
+  width: var(--bcs-rail-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-right: 1px solid var(--bcs-border);
+  background: var(--bcs-bg);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.add {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--bcs-radius);
+  background: transparent;
+  color: var(--bcs-text);
+  cursor: pointer;
+}
+
+.add:hover:not(:disabled) {
+  background: var(--bcs-bg-tertiary);
+}
+
+.addSelected {
+  background: var(--bcs-brand-bg);
+  color: var(--bcs-brand-text);
+}
+
+.add:disabled {
+  color: var(--bcs-text-disabled);
+  cursor: default;
+}
+
+.add:disabled.addSelected {
+  color: var(--bcs-brand-text);
+}
+
+.systemWrap {
+  display: block;
+}
+
+.system {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: transparent;
+  color: var(--bcs-text-secondary);
+  font: inherit;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.system:disabled {
+  color: var(--bcs-text-disabled);
+  cursor: default;
+}

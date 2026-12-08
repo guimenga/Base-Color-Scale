@@ -1,0 +1,201 @@
+/* Shared field styles for panel sections. */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  color: var(--bcs-text-secondary);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.error {
+  margin: 0;
+  color: var(--bcs-error-text);
+}
+
+.hint {
+  color: var(--bcs-text-secondary);
+}
+
+.input {
+  border-radius: var(--bcs-radius);
+  background: var(--bcs-bg-secondary);
+}
+
+.inputInvalid {
+  box-shadow: inset 0 0 0 1px var(--bcs-error-text);
+}
+
+.colorRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--bcs-radius);
+  background: var(--bcs-bg-secondary);
+  padding-left: 6px;
+}
+
+.colorRow > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.swatch {
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--bcs-swatch-edge);
+}
+
+.radioGroup {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.radioGroup legend {
+  padding: 0;
+  margin-bottom: 4px;
+  color: var(--bcs-text-secondary);
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.radio input {
+  margin: 0;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--bcs-control-border);
+  border-radius: 50%;
+  background: var(--bcs-bg);
+  cursor: pointer;
+}
+
+.radio input:checked {
+  border-color: var(--bcs-indicator);
+  background: var(--bcs-indicator);
+  box-shadow: inset 0 0 0 3px var(--bcs-bg);
+}
+
+.radio input:focus-visible {
+  outline: 2px solid var(--bcs-focus);
+  outline-offset: 1px;
+}
+
+.radio label {
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.radioExtra {
+  flex: 1;
+  min-width: 0;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  border-radius: var(--bcs-radius);
+  background: var(--bcs-bg-secondary);
+}
+
+.stepperValue {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.stepperValue input {
+  text-align: center;
+}
+
+.curvesHeader {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.curvesHeader > :first-child {
+  flex: 1;
+  font-weight: 600;
+}
+
+.graphHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.graphTitle {
+  font-weight: 500;
+}
+
+.graphPreset {
+  width: 150px;
+}
+
+.note {
+  margin: 0;
+  color: var(--bcs-text-secondary);
+}
+
+.kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.kvValue {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bigSwatch {
+  height: 40px;
+  border-radius: var(--bcs-radius);
+  box-shadow: inset 0 0 0 1px var(--bcs-swatch-edge);
+}
+
+.stepTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}

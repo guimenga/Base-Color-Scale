@@ -1,0 +1,96 @@
+.wrap {
+  position: relative;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+}
+
+.plot {
+  fill: var(--bcs-bg-secondary);
+}
+
+.large .plot {
+  fill: transparent;
+}
+
+.grid {
+  stroke: var(--bcs-graph-grid);
+  stroke-width: 1;
+}
+
+.limit {
+  fill: var(--bcs-graph-limit);
+}
+
+.requested {
+  fill: none;
+  stroke: var(--bcs-text-secondary);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.line {
+  fill: none;
+  stroke: var(--bcs-graph-line);
+  stroke-width: 1.5;
+}
+
+.point {
+  cursor: ns-resize;
+  outline: none;
+}
+
+.readonly {
+  cursor: pointer;
+}
+
+.hit {
+  fill: transparent;
+}
+
+.dot {
+  fill: var(--bcs-graph-point);
+  stroke: var(--bcs-graph-line);
+  stroke-width: 1.25;
+}
+
+.filled {
+  fill: var(--bcs-indicator);
+  stroke: var(--bcs-indicator);
+}
+
+.focus {
+  fill: none;
+  stroke: var(--bcs-focus);
+  stroke-width: 2;
+}
+
+.axis {
+  fill: var(--bcs-text-secondary);
+  font-size: 10px;
+}
+
+.axisSelected {
+  fill: var(--bcs-brand-text);
+  font-weight: 600;
+}
+
+.tooltip {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: var(--bcs-radius);
+  background: var(--bcs-tooltip-bg);
+  color: var(--bcs-tooltip-text);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.compact {
+}

@@ -1,0 +1,76 @@
+.strip {
+  display: flex;
+  gap: 3px;
+  width: 100%;
+}
+
+.tile {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bcs-radius);
+  font: inherit;
+  text-align: left;
+  box-shadow: inset 0 0 0 1px var(--bcs-swatch-edge);
+}
+
+button.tile {
+  cursor: pointer;
+}
+
+.inkDark {
+  color: var(--bcs-ink-dark);
+}
+
+.inkLight {
+  color: var(--bcs-ink-light);
+}
+
+.selected {
+  outline: 2px solid var(--bcs-indicator);
+  outline-offset: 1px;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 4px;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+}
+
+.hex {
+  font-size: 9px;
+  letter-spacing: -0.2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pin {
+  display: flex;
+}
+
+.tall .tile {
+  height: 120px;
+}
+
+.medium .tile {
+  height: 64px;
+}
+
+.mini .tile {
+  height: 32px;
+}
+
+.mini .content {
+  justify-content: center;
+}

@@ -1,0 +1,36 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.pass {
+  color: var(--bcs-badge-pass-text);
+  background: var(--bcs-badge-pass-bg);
+}
+
+.large {
+  color: var(--bcs-badge-large-text);
+  background: var(--bcs-badge-large-bg);
+}
+
+.fail {
+  color: var(--bcs-badge-fail-text);
+  background: var(--bcs-badge-fail-bg);
+}
+
+.neutral {
+  color: var(--bcs-badge-neutral-text);
+  background: var(--bcs-badge-neutral-bg);
+}
+
+.info {
+  color: var(--bcs-badge-info-text);
+  background: var(--bcs-badge-info-bg);
+}

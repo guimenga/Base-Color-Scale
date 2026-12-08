@@ -1,0 +1,150 @@
+/*
+ * Base Color Scale — UI tokens (SPEC §8).
+ * Every text/background pair is checked against WCAG 2.2 in tokens.test.ts,
+ * which parses the two theme blocks below. Keep values as plain hex.
+ * Figma puts .figma-light / .figma-dark on <html> (themeColors: true).
+ */
+
+/* @theme light */
+:root,
+html.figma-light {
+  --bcs-text: #1e1e1e;
+  --bcs-text-secondary: #6e6e6e;
+  --bcs-text-disabled: #a8a8a8;
+  --bcs-bg: #ffffff;
+  --bcs-bg-secondary: #f5f5f5;
+  --bcs-bg-tertiary: #ebebeb;
+  --bcs-border: #e6e6e6;
+  --bcs-control-border: #8c8c8c;
+  --bcs-brand: #006fd1;
+  --bcs-brand-hover: #005bad;
+  --bcs-on-brand: #ffffff;
+  --bcs-brand-bg: #e5f4ff;
+  --bcs-brand-text: #005bad;
+  --bcs-focus: #006fd1;
+  --bcs-indicator: #006fd1;
+  --bcs-error-text: #a8270a;
+  --bcs-tooltip-bg: #1e1e1e;
+  --bcs-tooltip-text: #ffffff;
+  --bcs-graph-grid: #e0e0e0;
+  --bcs-graph-limit: #cfe6fa;
+  --bcs-graph-line: #1e1e1e;
+  --bcs-graph-point: #ffffff;
+
+  /* Figma variables used by @create-figma-plugin/ui components. */
+  --figma-color-bg-brand: #006fd1;
+  --figma-color-bg-brand-hover: #005bad;
+  --figma-color-bg-brand-pressed: #005bad;
+  --figma-color-text-onbrand: #ffffff;
+  --figma-color-text-brand: #006fd1;
+  --figma-color-icon-brand: #006fd1;
+  --figma-color-text-secondary: #6e6e6e;
+  --figma-color-icon-secondary: #6e6e6e;
+  --figma-color-border-selected: #006fd1;
+  --figma-color-border-brand-strong: #006fd1;
+  --figma-color-bg-selected-strong: #006fd1;
+}
+
+/* @theme dark */
+html.figma-dark {
+  --bcs-text: #ffffff;
+  --bcs-text-secondary: #b3b3b3;
+  --bcs-text-disabled: #777777;
+  --bcs-bg: #2c2c2c;
+  --bcs-bg-secondary: #383838;
+  --bcs-bg-tertiary: #444444;
+  --bcs-border: #444444;
+  --bcs-control-border: #8c8c8c;
+  --bcs-brand: #006fd1;
+  --bcs-brand-hover: #005bad;
+  --bcs-on-brand: #ffffff;
+  --bcs-brand-bg: #4a5878;
+  --bcs-brand-text: #e5f4ff;
+  --bcs-focus: #7cc4f8;
+  --bcs-indicator: #7cc4f8;
+  --bcs-error-text: #fca397;
+  --bcs-tooltip-bg: #ffffff;
+  --bcs-tooltip-text: #1e1e1e;
+  --bcs-graph-grid: #4a4a4a;
+  --bcs-graph-limit: #2f4a63;
+  --bcs-graph-line: #ffffff;
+  --bcs-graph-point: #2c2c2c;
+
+  --figma-color-bg-brand: #006fd1;
+  --figma-color-bg-brand-hover: #005bad;
+  --figma-color-bg-brand-pressed: #005bad;
+  --figma-color-text-onbrand: #ffffff;
+  --figma-color-text-brand: #7cc4f8;
+  --figma-color-icon-brand: #7cc4f8;
+  --figma-color-text-secondary: #b3b3b3;
+  --figma-color-icon-secondary: #b3b3b3;
+  --figma-color-border-selected: #7cc4f8;
+  --figma-color-border-brand-strong: #7cc4f8;
+  --figma-color-bg-selected-strong: #006fd1;
+}
+
+/* Theme-independent: badges (text on tint) and the sample surface in the preview. */
+:root {
+  --bcs-badge-pass-text: #0c6b37;
+  --bcs-badge-pass-bg: #e3f5ea;
+  --bcs-badge-large-text: #6e4a00;
+  --bcs-badge-large-bg: #fff3d1;
+  --bcs-badge-fail-text: #a8270a;
+  --bcs-badge-fail-bg: #fde8e3;
+  --bcs-badge-neutral-text: #474747;
+  --bcs-badge-neutral-bg: #efefef;
+  --bcs-badge-info-text: #005bad;
+  --bcs-badge-info-bg: #e5f4ff;
+  --bcs-ink-dark: #000000;
+  --bcs-ink-light: #ffffff;
+  --bcs-swatch-edge: rgba(0, 0, 0, 0.1);
+  --bcs-sample-bg: #ffffff;
+  --bcs-sample-border: #e6e6e6;
+  --bcs-sample-text: #1e1e1e;
+  --bcs-sample-text-secondary: #6e6e6e;
+
+  --bcs-rail-width: 60px;
+  --bcs-panel-width: 300px;
+  --bcs-control-height: 24px;
+  --bcs-section-height: 40px;
+  --bcs-radius: 5px;
+  --bcs-radius-large: 8px;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--bcs-bg);
+  color: var(--bcs-text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+#create-figma-plugin {
+  height: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bcs-focus);
+  outline-offset: 1px;
+}
+
+.bcs-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

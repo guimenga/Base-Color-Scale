@@ -1,6 +1,7 @@
 import { h } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 
+import { stepMultiplier } from '../../lib/keys'
 import { cx, rafThrottle } from '../util'
 import styles from './CurveGraph.css'
 
@@ -124,7 +125,7 @@ export function CurveGraph(props: CurveGraphProps) {
 
   const onKeyDown = (i: number, e: KeyboardEvent): void => {
     const p = points[i]
-    const mult = e.shiftKey ? 10 : 1
+    const mult = stepMultiplier(e)
     switch (e.key) {
       case 'ArrowLeft':
         if (i > 0) focusPoint(i - 1)

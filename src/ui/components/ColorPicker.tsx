@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 
 import { linearToSrgb, oklchToLinear, oklchToRgb, parseColor, rgbToHex, rgbToHsl, rgbToOklch, type RGB } from '../../engine/colorEngine'
 import { bareHex } from '../../lib/format'
+import { arrowStep, stepMultiplier, type NumberRange } from '../../lib/keys'
 import { clampToGamut, hsvToRgb, PICKER_C_MAX, rgbToHsv, type Hsv } from '../../lib/picker'
 import type { InputFormat, PickerMode } from '../../types/state'
 import { cx, rafThrottle } from '../util'
@@ -43,7 +44,7 @@ const wrap = (h: number): number => ((h % 360) + 360) % 360
 
 /** Keyboard step for one arrow press; Shift multiplies by 10. */
 function keyDelta(e: KeyboardEvent): { dx: number; dy: number } | null {
-  const k = e.shiftKey ? 10 : 1
+  const k = stepMultiplier(e)
   if (e.key === 'ArrowLeft') return { dx: -k, dy: 0 }
   if (e.key === 'ArrowRight') return { dx: k, dy: 0 }
   if (e.key === 'ArrowUp') return { dx: 0, dy: k }
@@ -84,7 +85,20 @@ function drawHueStrip(canvas: HTMLCanvasElement): void {
   }
 }
 
-function FieldInput({ label, value, width, onCommit }: { label: string; value: string; width?: number; onCommit: (text: string) => void }) {
+interface ArrowSpec {
+  step: number
+  range: NumberRange
+}
+
+/** Arrow-key steps for the picker's number fields (HEX has none). */
+const ARROWS = {
+  hue: { step: 1, range: { min: 0, max: 360, decimals: 1, wrap: true } },
+  percent: { step: 1, range: { min: 0, max: 100, decimals: 1 } },
+  l: { step: 0.01, range: { min: 0, max: 1, decimals: 3 } },
+  c: { step: 0.01, range: { min: 0, max: PICKER_C_MAX, decimals: 3 } },
+} satisfies Record<string, ArrowSpec>
+
+function FieldInput({ label, value, width, arrows, onCommit }: { label: string; value: string; width?: number; arrows?: ArrowSpec; onCommit: (text: string) => void }) {
   const [text, setText] = useState(value)
   const [editing, setEditing] = useState(false)
   useEffect(() => {
@@ -111,7 +125,15 @@ function FieldInput({ label, value, width, onCommit }: { label: string; value: s
         if (e.key === 'Enter') {
           commit()
           ;(e.currentTarget as HTMLInputElement).select()
+          return
         }
+        // ↑/↓ = 1 step, Shift = 10×, ⌘/Ctrl = 0.1×; applied right away.
+        const next = arrows ? arrowStep(e, text, arrows.step, arrows.range) : null
+        if (next === null) return
+        e.preventDefault()
+        const t = String(next)
+        setText(t)
+        onCommit(t)
       }}
     />
   )
@@ -289,7 +311,7 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
   }
   const onHueKey = (e: KeyboardEvent): void => {
     let h: number | null = null
-    const k = e.shiftKey ? 10 : 1
+    const k = stepMultiplier(e)
     const hue = mode === 'hsv' ? hsvRef.current.h : lchRef.current.h
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') h = hue - k
     else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') h = hue + k
@@ -334,9 +356,9 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
     }
     fields = (
       <div class={styles.fieldGroup}>
-        <FieldInput label="Hue (degrees)" value={String(hh)} onCommit={(t) => set(num(t), s, l)} />
-        <FieldInput label="Saturation (%)" value={String(s)} onCommit={(t) => set(hh, num(t), l)} />
-        <FieldInput label="Lightness (%)" value={String(l)} onCommit={(t) => set(hh, s, num(t))} />
+        <FieldInput label="Hue (degrees)" value={String(hh)} arrows={ARROWS.hue} onCommit={(t) => set(num(t), s, l)} />
+        <FieldInput label="Saturation (%)" value={String(s)} arrows={ARROWS.percent} onCommit={(t) => set(hh, num(t), l)} />
+        <FieldInput label="Lightness (%)" value={String(l)} arrows={ARROWS.percent} onCommit={(t) => set(hh, s, num(t))} />
       </div>
     )
   } else {
@@ -347,9 +369,9 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
     }
     fields = (
       <div class={styles.fieldGroup}>
-        <FieldInput label="OKLCH lightness (0–1)" value={o.l.toFixed(3)} onCommit={(t) => set(num(t), o.c, o.h)} />
-        <FieldInput label="OKLCH chroma" value={o.c.toFixed(3)} onCommit={(t) => set(o.l, num(t), o.h)} />
-        <FieldInput label="OKLCH hue (degrees)" value={o.h.toFixed(1)} onCommit={(t) => set(o.l, o.c, num(t))} />
+        <FieldInput label="OKLCH lightness (0–1)" value={o.l.toFixed(3)} arrows={ARROWS.l} onCommit={(t) => set(num(t), o.c, o.h)} />
+        <FieldInput label="OKLCH chroma" value={o.c.toFixed(3)} arrows={ARROWS.c} onCommit={(t) => set(o.l, num(t), o.h)} />
+        <FieldInput label="OKLCH hue (degrees)" value={o.h.toFixed(1)} arrows={ARROWS.hue} onCommit={(t) => set(o.l, o.c, num(t))} />
       </div>
     )
   }

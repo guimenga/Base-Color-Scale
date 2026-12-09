@@ -25,7 +25,12 @@
 }
 
 .headerText {
+  flex: 1;
   min-width: 0;
+}
+
+.headerMore {
+  margin-right: -8px;
 }
 
 .headerTitle {

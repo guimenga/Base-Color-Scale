@@ -1,9 +1,10 @@
-import { Button, IconButton, IconChevronDown16, IconCopySmall24, TextboxNumeric, Toggle } from '@create-figma-plugin/ui'
+import { Button, IconButton, IconChevronDown16, IconCopySmall24, Textbox, Toggle } from '@create-figma-plugin/ui'
 import { h } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 
 import { contrastRatio, formatRatio, rgbToOklch, wcagTextLevel, type RGB, type ScaleStep } from '../../engine/colorEngine'
 import { formatHsl, formatOklch } from '../../lib/format'
+import { arrowStep, type NumberRange } from '../../lib/keys'
 import { clampChroma, clampLightness, hasOverride, resetStep, setLocked, setOverride, wrapHue } from '../../lib/scaleEdits'
 import type { InputFormat, ScaleConfig } from '../../types/state'
 import { ColorPicker } from '../components/ColorPicker'
@@ -28,7 +29,14 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-function OverrideInput({ id, label, value, digits, onCommit }: { id: string; label: string; value: number; digits: number; onCommit: (v: number) => void }) {
+/** ↑/↓ steps for the overrides: L and C by 0.01, H by 1° (Shift 10×, ⌘/Ctrl 0.1×). */
+const OVERRIDE_ARROWS: Record<'l' | 'c' | 'h', { step: number; range: NumberRange }> = {
+  l: { step: 0.01, range: { min: 0, max: 1, decimals: 3 } },
+  c: { step: 0.01, range: { min: 0, max: 0.4, decimals: 3 } },
+  h: { step: 1, range: { min: 0, max: 360, decimals: 1, wrap: true } },
+}
+
+function OverrideInput({ id, label, value, digits, channel, onCommit }: { id: string; label: string; value: number; digits: number; channel: 'l' | 'c' | 'h'; onCommit: (v: number) => void }) {
   const shown = value.toFixed(digits)
   const [text, setText] = useState(shown)
   const [editing, setEditing] = useState(false)
@@ -42,7 +50,7 @@ function OverrideInput({ id, label, value, digits, onCommit }: { id: string; lab
   }
   return (
     <div class={styles.input} title={`${label} (press Enter to apply)`}>
-      <TextboxNumeric
+      <Textbox
         id={id}
         aria-label={`${label} override`}
         icon={label.charAt(0)}
@@ -53,7 +61,16 @@ function OverrideInput({ id, label, value, digits, onCommit }: { id: string; lab
           setEditing(false)
         }}
         onKeyDown={(e: KeyboardEvent) => {
-          if (e.key === 'Enter') commit()
+          if (e.key === 'Enter') {
+            commit()
+            return
+          }
+          const a = OVERRIDE_ARROWS[channel]
+          const next = arrowStep(e, text, a.step, a.range)
+          if (next === null) return
+          e.preventDefault()
+          setText(next.toFixed(digits))
+          onCommit(next)
         }}
         onValueInput={setText}
       />
@@ -167,6 +184,7 @@ export function StepInspector() {
           <div class={styles.grid3} role="group" aria-labelledby="override-label">
             <OverrideInput
               id="ov-l"
+              channel="l"
               label="Lightness"
               value={step.oklch.l}
               digits={3}
@@ -174,12 +192,13 @@ export function StepInspector() {
             />
             <OverrideInput
               id="ov-c"
+              channel="c"
               label="Chroma"
               value={step.oklch.c}
               digits={3}
               onCommit={(v) => update((s) => setOverride(s, index, { c: clampChroma(step.oklch.l, step.oklch.h, v) }))}
             />
-            <OverrideInput id="ov-h" label="Hue" value={step.oklch.h} digits={1} onCommit={(v) => update((s) => setOverride(s, index, { h: wrapHue(v) }))} />
+            <OverrideInput id="ov-h" channel="h" label="Hue" value={step.oklch.h} digits={1} onCommit={(v) => update((s) => setOverride(s, index, { h: wrapHue(v) }))} />
           </div>
           {step.gamutMapped ? <p class={styles.note}>Chroma reduced to fit sRGB (max {step.maxChroma.toFixed(3)}).</p> : null}
         </div>

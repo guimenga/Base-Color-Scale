@@ -3,6 +3,7 @@ import { useContext } from 'preact/hooks'
 
 import { parseColor, type ScaleParams } from '../engine/colorEngine'
 import { createScaleConfig, defaultParams, defaultState } from '../lib/state'
+import { addScales, deleteScale, duplicateScale, moveScale } from '../lib/scales'
 import { applyVariableIds } from '../lib/variables'
 import type { ActiveView, CanvasPrefs, InputFormat, PluginState, PreviewTab, ScaleConfig, UiPrefs, VariablePrefs } from '../types/state'
 import type { RemovedStepMap, VariableIdMap, VariablesInfo } from '../types/variables'
@@ -41,6 +42,8 @@ export interface LocalState {
   busy: boolean
   /** Local variables in the file; null until the main thread has answered. */
   variables: VariablesInfo | null
+  /** Scale waiting for the delete confirmation. */
+  deleting: string | null
 }
 
 export interface AppState {
@@ -61,10 +64,14 @@ export type Action =
   | { type: 'TOGGLE_SECTION'; id: SectionId; open?: boolean }
   | { type: 'SET_CANVAS'; patch: Partial<Omit<CanvasPrefs, 'labels'>>; labels?: Partial<CanvasPrefs['labels']> }
   | { type: 'SET_UI'; patch: Partial<Omit<UiPrefs, 'previewTab'>> }
-  | { type: 'LOCAL'; patch: Partial<Pick<LocalState, 'contrastMode' | 'customBg' | 'outputTab' | 'replaceExisting' | 'busy'>> }
+  | { type: 'LOCAL'; patch: Partial<Pick<LocalState, 'contrastMode' | 'customBg' | 'outputTab' | 'replaceExisting' | 'busy' | 'deleting'>> }
   | { type: 'SET_VARIABLES'; patch: Partial<VariablePrefs> }
   | { type: 'VARIABLES_INFO'; info: VariablesInfo }
   | { type: 'APPLY_VARIABLE_IDS'; ids: VariableIdMap; removed: RemovedStepMap }
+  | { type: 'ADD_SCALES'; configs: ScaleConfig[] }
+  | { type: 'DUPLICATE_SCALE'; id: string; newId: string }
+  | { type: 'MOVE_SCALE'; id: string; delta: -1 | 1 }
+  | { type: 'DELETE_SCALE'; id: string }
 
 export function initialAppState(): AppState {
   return {
@@ -82,6 +89,7 @@ export function initialAppState(): AppState {
       replaceExisting: true,
       busy: false,
       variables: null,
+      deleting: null,
     },
   }
 }
@@ -158,6 +166,21 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, local: { ...state.local, variables: action.info } }
     case 'APPLY_VARIABLE_IDS':
       return { ...state, doc: applyVariableIds(state.doc, action.ids, action.removed) }
+    case 'ADD_SCALES':
+      return { ...state, doc: addScales(state.doc, action.configs), local: { ...state.local, selectedStep: null } }
+    case 'DUPLICATE_SCALE':
+      return { ...state, doc: duplicateScale(state.doc, action.id, action.newId), local: { ...state.local, selectedStep: null } }
+    case 'MOVE_SCALE':
+      return { ...state, doc: moveScale(state.doc, action.id, action.delta) }
+    case 'DELETE_SCALE': {
+      const doc = deleteScale(state.doc, action.id)
+      const toNew = doc.activeView.kind === 'new'
+      return {
+        ...state,
+        doc,
+        local: { ...state.local, deleting: null, selectedStep: null, sections: toNew ? { source: true, scale: true, output: false } : state.local.sections },
+      }
+    }
   }
 }
 

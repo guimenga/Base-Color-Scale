@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Phase 4 — Multiple scales (R4)
+
+#### Added
+- **Add scales popover** (`+` in the rail; with no scale yet, `+` still opens the R1 form):
+  - **Suggested:** neutral, success, warning and destructive, all checked. Each row shows its hue note and a mini ramp.
+  - **Hue warning:** "destructive is 16° from brand", with **Use 20°**, which moves that suggestion to the suggested hue.
+  - **Harmony:** complementary, analogous-a, analogous-b, triadic-a and triadic-b, unchecked.
+  - **From a color:** name, format, base color (with picker and eyedropper), "Use selected layer", and "Use the hue only".
+  - **New scales:** they copy the active scale's steps, naming and curve presets (range, curves, chroma floor, hue shift), but not its overrides, locks or chroma peak. They pin to the closest step, and names get `-2`, `-3`… when taken. The first new scale becomes active, and all of them are checked for variables.
+- **Scale menu:** right-click a scale in the rail (or press Shift+F10 or the Menu key), or use the ⋯ in the panel header. It offers Rename, Duplicate, Move up, Move down and Delete…, with ↑/↓, Home/End and Esc. Rename opens Source and focuses the name field.
+- **Delete dialog:** "Delete brand?" with an "Also delete its 11 variables" checkbox, off by default. The checkbox appears only when its variables still exist. If it's checked, the main thread deletes the variables and saves the state without the scale in one undo step. Focus stays in the dialog, and Esc cancels.
+- **Duplicates:** a copy is placed right after the original, named `brand-2`, with no variable links.
+- **Rail:** it scrolls when there are many scales.
+- **Arrow keys in number fields:** ↑/↓ = 1 step, Shift = 10×, ⌘ (Ctrl on Windows) = 0.1×.
+  - Color picker fields: HSL hue 1°, S/L 1%; OKLCH L 0.01, C 0.01, H 1°. Hue wraps around and values are clamped.
+  - Step inspector overrides: L 0.01, C 0.01, H 1°.
+  - The curve points, the picker's hue slider and its 2D area now take ⌘ = 0.1× too.
+  - The step-count field stays whole (↑/↓ 1, Shift 10).
+- **State saving:** while a write is in flight, the UI no longer sends its own save of the state that write is about to save.
+- **Tests:** 10 new tests for arrow steps, suggestions (the 4 defaults give the fixture ramps, "Use 20°"), new-scale params, duplicate, move, delete, and 5 scales → 55 variables.
+
+#### Decisions (Dec 9, 2026)
+- **Harmony:** the engine's names and colors are kept; they keep the brand's lightness and chroma and only rotate the hue.
+- **Deleting a scale:** its variables stay unless you tick the checkbox.
+- **Arrow steps:** 1 step for OKLCH L and C is 0.01.
+- **Add button:** it acts on the open tab only. Suggested and Harmony add the checked rows, and From a color adds one scale.
+- **Undo wording:** the delete dialog doesn't promise ⌘Z, because the plugin UI doesn't follow Figma's undo while it's open.
+
+### Engine
+- No changes to `colorEngine.ts` or its fixtures.
+
 ### Phase 3 — Variables (R6)
 
 #### Added

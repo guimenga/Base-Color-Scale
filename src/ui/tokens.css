@@ -37,6 +37,7 @@ html.figma-light {
   --bcs-grid-large: #c4c4c4;
   --bcs-grid-fail: #ffffff;
   --bcs-popover-shadow: 0 2px 14px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.1);
+  --bcs-scrim: rgba(0, 0, 0, 0.3);
 
   /* Figma variables used by @create-figma-plugin/ui components. */
   --figma-color-bg-brand: #006fd1;
@@ -83,6 +84,7 @@ html.figma-dark {
   --bcs-grid-large: #6e6e6e;
   --bcs-grid-fail: #2c2c2c;
   --bcs-popover-shadow: 0 2px 14px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --bcs-scrim: rgba(0, 0, 0, 0.5);
 
   --figma-color-bg-brand: #006fd1;
   --figma-color-bg-brand-hover: #005bad;

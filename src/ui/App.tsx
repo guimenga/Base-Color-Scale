@@ -6,6 +6,7 @@ import { useEffect, useMemo, useReducer, useRef } from 'preact/hooks'
 import type { OperationResultHandler, ReadVariablesHandler, ResizeHandler, VariablesInfoHandler, SaveStateHandler, SelectionChangedHandler, StateLoadedHandler, UiReadyHandler } from '../types/events'
 import styles from './App.css'
 import { Panel } from './layout/Panel'
+import { DeleteScaleDialog } from './menus/DeleteScaleDialog'
 import { Preview } from './layout/Preview'
 import { Rail } from './layout/Rail'
 import { applyVariableIds } from '../lib/variables'
@@ -59,6 +60,8 @@ export function App() {
     saveTimer.current = window.setTimeout(() => {
       const json = JSON.stringify(state.doc)
       if (json === lastSaved.current) return
+      // A write in flight saves this state itself, in its own undo step.
+      if (pendingWrite.state && json === JSON.stringify(pendingWrite.state)) return
       lastSaved.current = json
       emit<SaveStateHandler>('SAVE_STATE', state.doc)
     }, SAVE_DEBOUNCE_MS)
@@ -83,6 +86,7 @@ export function App() {
         <Rail />
         <Panel />
         <Preview />
+        <DeleteScaleDialog />
       </div>
     </StoreContext.Provider>
   )

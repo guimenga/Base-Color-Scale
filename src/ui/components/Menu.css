@@ -1,0 +1,45 @@
+.menu {
+  position: fixed;
+  z-index: 30;
+  min-width: 160px;
+  padding: 4px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-bg);
+  box-shadow: var(--bcs-popover-shadow);
+}
+
+.item {
+  display: block;
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--bcs-radius);
+  background: transparent;
+  color: var(--bcs-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover:not(:disabled),
+.item:focus-visible {
+  background: var(--bcs-brand-bg);
+  color: var(--bcs-brand-text);
+  outline: none;
+}
+
+.item:disabled {
+  color: var(--bcs-text-disabled);
+  cursor: default;
+}
+
+.danger {
+  color: var(--bcs-error-text);
+}
+
+.separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--bcs-border);
+}

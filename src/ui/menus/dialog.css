@@ -1,0 +1,39 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bcs-scrim);
+}
+
+.dialog {
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-bg);
+  color: var(--bcs-text);
+  box-shadow: var(--bcs-popover-shadow);
+}
+
+.title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.text {
+  margin: 0;
+  color: var(--bcs-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

@@ -1,5 +1,8 @@
+import { IconButton, IconMore24 } from '@create-figma-plugin/ui'
 import { h } from 'preact'
+import { useRef, useState } from 'preact/hooks'
 
+import { ScaleMenu } from '../menus/ScaleMenu'
 import { useScaleModel } from '../model'
 import { OutputSection } from '../panel/OutputSection'
 import { ScaleSection } from '../panel/ScaleSection'
@@ -12,6 +15,8 @@ import styles from './Panel.css'
 function ScaleHeader() {
   const model = useScaleModel()
   const pinned = model.result.pinIndex !== null ? model.result.steps[model.result.pinIndex] : null
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const moreRef = useRef<HTMLSpanElement>(null)
   return (
     <header class={styles.header}>
       <span class={styles.headerSwatch} style={{ background: model.result.source.hex }} aria-hidden="true" />
@@ -21,6 +26,32 @@ function ScaleHeader() {
           {model.result.source.hex} · {pinned && pinned.pinned ? `pinned at ${pinned.name}` : 'hue only'}
         </p>
       </div>
+      {model.config ? (
+        <span ref={moreRef} class={styles.headerMore}>
+          <IconButton
+            aria-label={`${model.name} actions`}
+            title="Rename, duplicate, move, delete"
+            aria-haspopup="menu"
+            aria-expanded={menu !== null}
+            onClick={() => {
+              const r = moreRef.current?.getBoundingClientRect()
+              setMenu(menu ? null : { x: r ? r.right - 160 : 0, y: r ? r.bottom + 4 : 0 })
+            }}
+          >
+            <IconMore24 />
+          </IconButton>
+        </span>
+      ) : null}
+      {menu && model.config ? (
+        <ScaleMenu
+          scaleId={model.config.id}
+          at={menu}
+          onClose={(restore) => {
+            setMenu(null)
+            if (restore) moreRef.current?.querySelector('button')?.focus()
+          }}
+        />
+      ) : null}
     </header>
   )
 }

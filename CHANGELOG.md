@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+### Phase 3 — Variables (R6)
+
+#### Added
+- **Output › Variables** (R6):
+  - **Scales:** a checklist with a mini ramp and step count for each scale.
+  - **Collection:** your local collections plus "New collection…" with a name field. The default is "Primitives".
+  - **Name pattern:** default `color/{scale}/{step}`, with an example below it. It must contain `{step}`, it needs `{scale}` when more than one scale is checked, and it can't start or end with "/" or contain "//".
+  - **Switches:** "Add CSS code syntax" and "Hide from publishing", both on by default.
+  - **Footer:** a single primary button that reads "Create 55 variables", "Update N variables", "Create X, update Y" or "Variables are up to date".
+  - The R2 "Add to library" button opens these options and the Variables preview, with Source and Scale folded as in the design. It doesn't write anything by itself.
+- **Variables tab:**
+  - A mock of Figma's local variables panel: the collections (with Semantic shown as "—"), groups you can filter by, and a Name · Value table.
+  - Status badges: New, Update, Unchanged, Conflict. An Update badge's tooltip lists what changes; a Conflict shows "alias" or "not a color".
+  - The header summary reads e.g. "Preview · nothing written yet", "Preview · 9 new, 2 to update" or "Up to date".
+  - A button reads the file's variables again.
+- **Writing primitives** (`WRITE_PRIMITIVES`). The UI plans everything (`src/lib/variables.ts`); the main thread (`src/main/variables.ts`) only carries it out.
+  - **New collection:** it's created with its single mode renamed "Value".
+  - **Variables:** one COLOR variable per step. Every mode of the collection gets the same value. Scopes are cleared (`[]`), "Hide from publishing" follows the switch, and WEB code syntax `var(--color-brand-50)` is set when the switch is on.
+  - **Matching:** first by the stored id, but only inside the chosen collection; then by exact name. Matches are updated and renamed, everything else is created. A scale rename therefore renames its variables on the next update.
+  - **Ids:** they're saved in `variableIds`, and the main thread saves them in the same undo step as the write. A toast confirms it ("Created 44, updated 11 variables"), and statuses refresh right away.
+- **Conflicts:**
+  - A same-named variable that isn't a color is always skipped and reported.
+  - A same-named variable whose value is an alias makes the plugin ask first: **Skip them**, **Overwrite** or **Cancel**.
+- **Steps that are gone** (fewer steps, or a different naming): the panel reports "2 variables are no longer in brand" and lists them. **Delete them** asks for confirmation, then deletes them in one undo step and drops their ids.
+- **Palettes:** palette swatches now bind to these variables when they exist.
+- **State saving:** the UI no longer writes back state that hasn't changed, which includes the state it just loaded when the plugin opens. Each save is a document change.
+- **Tests:** 12 new tests for patterns, matching, conflicts, removed steps, payloads and id merging.
+
+#### Decisions (Dec 9, 2026)
+- **Modes:** every mode in the target collection gets the same value.
+- **Libraries:** library collections aren't listed, so no "teamlibrary" permission is needed. Only local collections can be written to anyway.
+- **Aliases:** you choose Skip, Overwrite or Cancel before anything is written.
+- **Step names:** variables are tied to step names, as in the spec. Renamed steps get new variables, and the old ones are reported for the separate Delete action.
+- **Code syntax off:** existing code syntax is left alone, not removed.
+- **Checked scales:** none checked, or never set, means all scales. New scales are checked automatically.
+
+### Engine
+- No changes to `colorEngine.ts` or its fixtures.
+
 ### Phase 2 — Contrast + canvas (R5)
 
 #### Added

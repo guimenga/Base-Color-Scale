@@ -1,0 +1,12 @@
+.ramp {
+  display: inline-flex;
+  width: 76px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--bcs-swatch-edge);
+}
+
+.tile {
+  flex: 1;
+}

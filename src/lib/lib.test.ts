@@ -46,6 +46,7 @@ describe('state migration', () => {
     s.activeView = { kind: 'scale', scaleId: 'a' }
     s.scales[0].params.overrides = { 5: { l: 0.6 } }
     s.scales[0].lockedSteps = [5]
+    s.output.variables.scaleIds = ['a']
     const back = migrateState(JSON.stringify(s))
     expect(back).toEqual(s)
   })

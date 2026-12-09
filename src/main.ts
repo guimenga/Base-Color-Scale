@@ -2,9 +2,15 @@ import { emit, on, once, showUI } from '@create-figma-plugin/utilities'
 
 import { addPalette } from './main/palette'
 import { selectedSolidFill } from './main/selection'
+import { deleteVariables, readVariables, writePrimitives } from './main/variables'
 import { loadDocumentState, loadWindowSize, MIN_WINDOW, saveDocumentState, saveWindowSize } from './main/state'
 import type {
   AddPaletteHandler,
+  DeleteVariablesHandler,
+  OperationResult,
+  ReadVariablesHandler,
+  VariablesInfoHandler,
+  WritePrimitivesHandler,
   NotifyHandler,
   OperationResultHandler,
   ReadSelectionColorHandler,
@@ -36,17 +42,34 @@ export default async function (): Promise<void> {
     emit<SelectionColorHandler>('SELECTION_COLOR', hex ? { hex } : { error: 'Select a layer with a solid fill' })
   })
 
-  on<AddPaletteHandler>('ADD_PALETTE', (payload) => {
-    addPalette(payload)
-      .then((result) => {
+  const sendVariables = async (): Promise<void> => {
+    emit<VariablesInfoHandler>('VARIABLES_INFO', await readVariables())
+  }
+
+  /** Runs a write action, shows the toast and reports back. After variable writes, fresh variables go to the UI first so statuses never flash stale. */
+  const run = (action: OperationResult['action'], label: string, work: () => Promise<OperationResult>): void => {
+    const refresh = async (): Promise<void> => {
+      if (action !== 'palette') await sendVariables()
+    }
+    work()
+      .then(async (result) => {
+        await refresh()
         figma.notify(result.message, { error: !result.ok })
         emit<OperationResultHandler>('OPERATION_RESULT', result)
       })
-      .catch((err: unknown) => {
-        const message = `Could not add the palette: ${err instanceof Error ? err.message : String(err)}`
+      .catch(async (err: unknown) => {
+        await refresh().catch(() => undefined)
+        const message = `Could not ${label}: ${err instanceof Error ? err.message : String(err)}`
         figma.notify(message, { error: true })
-        emit<OperationResultHandler>('OPERATION_RESULT', { ok: false, message })
+        emit<OperationResultHandler>('OPERATION_RESULT', { action, ok: false, message })
       })
+  }
+
+  on<AddPaletteHandler>('ADD_PALETTE', (payload) => run('palette', 'add the palette', () => addPalette(payload)))
+  on<WritePrimitivesHandler>('WRITE_PRIMITIVES', (payload) => run('primitives', 'write the variables', () => writePrimitives(payload)))
+  on<DeleteVariablesHandler>('DELETE_VARIABLES', (payload) => run('delete-variables', 'delete the variables', () => deleteVariables(payload)))
+  on<ReadVariablesHandler>('READ_VARIABLES', () => {
+    void sendVariables()
   })
 
   on<NotifyHandler>('NOTIFY', (message) => {

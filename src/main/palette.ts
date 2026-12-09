@@ -3,6 +3,7 @@
  * here. The whole write is one undo step.
  */
 import type { RGB } from '../engine/colorEngine'
+import type { OperationResult } from '../types/events'
 import type { PaletteCard, PaletteGrid, PalettePayload, PaletteScale } from '../types/palette'
 
 const PALETTE_KEY = 'bcs:palette'
@@ -189,8 +190,8 @@ function findPalette(scaleId: string): FrameNode | null {
   return frames.find((f) => f.getPluginData(PALETTE_KEY) === scaleId) ?? null
 }
 
-export async function addPalette(payload: PalettePayload): Promise<{ ok: boolean; message: string }> {
-  if (payload.scales.length === 0) return { ok: false, message: 'No scale to add' }
+export async function addPalette(payload: PalettePayload): Promise<OperationResult> {
+  if (payload.scales.length === 0) return { action: 'palette', ok: false, message: 'No scale to add' }
   const fonts = await loadFonts()
   const added: FrameNode[] = []
   const updated: FrameNode[] = []
@@ -230,5 +231,5 @@ export async function addPalette(payload: PalettePayload): Promise<{ ok: boolean
   const names = payload.scales.map((s) => s.name).join(', ')
   const plural = payload.scales.length > 1 ? 'palettes' : 'palette'
   const message = added.length === 0 ? `Updated ${plural} for ${names}` : updated.length === 0 ? `Added ${plural} for ${names}` : `Added or updated ${plural} for ${names}`
-  return { ok: true, message }
+  return { action: 'palette', ok: true, message }
 }

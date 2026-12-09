@@ -2,6 +2,7 @@ import type { EventHandler } from '@create-figma-plugin/utilities'
 
 import type { PalettePayload } from './palette'
 import type { PluginState, WindowSize } from './state'
+import type { DeleteVariablesPayload, PrimitivesPayload, RemovedStepMap, VariableIdMap, VariablesInfo } from './variables'
 
 // main → UI ------------------------------------------------------------------
 
@@ -23,10 +24,31 @@ export interface SelectionColorHandler extends EventHandler {
   handler: (payload: SelectionColorResult) => void
 }
 
-/** Result of a write action (palette, variables). The main thread has already shown a toast. */
+export interface OperationResult {
+  action: 'palette' | 'primitives' | 'delete-variables'
+  ok: boolean
+  /** Shown in the toast. */
+  message: string
+  created?: number
+  updated?: number
+  skipped?: number
+  warnings?: string[]
+  /** Variable ids written (primitives). Already saved in the document state by the main thread. */
+  ids?: VariableIdMap
+  /** Step names whose variables were deleted. Already saved in the document state by the main thread. */
+  removed?: RemovedStepMap
+}
+
+/** Result of a write action. The main thread has already shown a toast. */
 export interface OperationResultHandler extends EventHandler {
   name: 'OPERATION_RESULT'
-  handler: (payload: { ok: boolean; message: string }) => void
+  handler: (payload: OperationResult) => void
+}
+
+/** Local variable collections and variables, in reply to READ_VARIABLES and after every variables write. */
+export interface VariablesInfoHandler extends EventHandler {
+  name: 'VARIABLES_INFO'
+  handler: (info: VariablesInfo) => void
 }
 
 // UI → main ------------------------------------------------------------------
@@ -63,4 +85,21 @@ export interface AddPaletteHandler extends EventHandler {
   handler: (payload: PalettePayload) => void
 }
 
-// Later phases: WRITE_PRIMITIVES (Phase 3), WRITE_SEMANTIC (Phase 5).
+export interface ReadVariablesHandler extends EventHandler {
+  name: 'READ_VARIABLES'
+  handler: () => void
+}
+
+/** "Add to library" (SPEC §12). One undo step; the variable ids are saved in the same step. */
+export interface WritePrimitivesHandler extends EventHandler {
+  name: 'WRITE_PRIMITIVES'
+  handler: (payload: PrimitivesPayload) => void
+}
+
+/** Deletes variables whose steps are gone, after the user confirmed in the UI. One undo step. */
+export interface DeleteVariablesHandler extends EventHandler {
+  name: 'DELETE_VARIABLES'
+  handler: (payload: DeleteVariablesPayload) => void
+}
+
+// Later phases: WRITE_SEMANTIC (Phase 5).

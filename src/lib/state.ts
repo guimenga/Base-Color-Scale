@@ -183,6 +183,9 @@ export function migrateState(raw: string): PluginState | null {
   const state = defaultState()
   state.scales = scales
   state.output = readOutput(data.output)
+  // Scales checked for variables: unknown ids are dropped; none checked (or never set) means all.
+  const checked = state.output.variables.scaleIds.filter((id) => scales.some((s) => s.id === id))
+  state.output.variables.scaleIds = checked.length > 0 ? checked : scales.map((s) => s.id)
   const view = data.activeView
   if (isObj(view) && view.kind === 'scale' && isStr(view.scaleId) && scales.some((s) => s.id === view.scaleId)) {
     state.activeView = { kind: 'scale', scaleId: view.scaleId }

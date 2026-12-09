@@ -3,7 +3,9 @@ import { useContext } from 'preact/hooks'
 
 import { parseColor, type ScaleParams } from '../engine/colorEngine'
 import { createScaleConfig, defaultParams, defaultState } from '../lib/state'
-import type { ActiveView, CanvasPrefs, InputFormat, PluginState, PreviewTab, ScaleConfig, UiPrefs } from '../types/state'
+import { applyVariableIds } from '../lib/variables'
+import type { ActiveView, CanvasPrefs, InputFormat, PluginState, PreviewTab, ScaleConfig, UiPrefs, VariablePrefs } from '../types/state'
+import type { RemovedStepMap, VariableIdMap, VariablesInfo } from '../types/variables'
 
 export const DEFAULT_SOURCE = '#FE6B1B'
 
@@ -37,6 +39,8 @@ export interface LocalState {
   replaceExisting: boolean
   /** A write action is running in the main thread. */
   busy: boolean
+  /** Local variables in the file; null until the main thread has answered. */
+  variables: VariablesInfo | null
 }
 
 export interface AppState {
@@ -58,6 +62,9 @@ export type Action =
   | { type: 'SET_CANVAS'; patch: Partial<Omit<CanvasPrefs, 'labels'>>; labels?: Partial<CanvasPrefs['labels']> }
   | { type: 'SET_UI'; patch: Partial<Omit<UiPrefs, 'previewTab'>> }
   | { type: 'LOCAL'; patch: Partial<Pick<LocalState, 'contrastMode' | 'customBg' | 'outputTab' | 'replaceExisting' | 'busy'>> }
+  | { type: 'SET_VARIABLES'; patch: Partial<VariablePrefs> }
+  | { type: 'VARIABLES_INFO'; info: VariablesInfo }
+  | { type: 'APPLY_VARIABLE_IDS'; ids: VariableIdMap; removed: RemovedStepMap }
 
 export function initialAppState(): AppState {
   return {
@@ -74,6 +81,7 @@ export function initialAppState(): AppState {
       outputTab: 'canvas',
       replaceExisting: true,
       busy: false,
+      variables: null,
     },
   }
 }
@@ -109,7 +117,12 @@ export function reducer(state: AppState, action: Action): AppState {
       const scale = createScaleConfig({ id: action.id, name: d.name, inputFormat: d.inputFormat, params: draftParams(d) })
       return {
         ...state,
-        doc: { ...state.doc, scales: [...state.doc.scales, scale], activeView: { kind: 'scale', scaleId: action.id } },
+        doc: {
+          ...state.doc,
+          scales: [...state.doc.scales, scale],
+          activeView: { kind: 'scale', scaleId: action.id },
+          output: { ...state.doc.output, variables: { ...state.doc.output.variables, scaleIds: [...state.doc.output.variables.scaleIds, action.id] } },
+        },
         local: { ...state.local, selectedStep: null, sections: { source: false, scale: true, output: false } },
       }
     }
@@ -139,6 +152,12 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, doc: { ...state.doc, ui: { ...state.doc.ui, ...action.patch } } }
     case 'LOCAL':
       return { ...state, local: { ...state.local, ...action.patch } }
+    case 'SET_VARIABLES':
+      return { ...state, doc: { ...state.doc, output: { ...state.doc.output, variables: { ...state.doc.output.variables, ...action.patch } } } }
+    case 'VARIABLES_INFO':
+      return { ...state, local: { ...state.local, variables: action.info } }
+    case 'APPLY_VARIABLE_IDS':
+      return { ...state, doc: applyVariableIds(state.doc, action.ids, action.removed) }
   }
 }
 

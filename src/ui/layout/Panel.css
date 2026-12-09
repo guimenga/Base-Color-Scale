@@ -61,3 +61,29 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--bcs-radius);
+  background: var(--bcs-badge-large-bg);
+  color: var(--bcs-badge-large-text);
+}
+
+.promptTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.promptText {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.promptButtons {
+  display: flex;
+  gap: 6px;
+}

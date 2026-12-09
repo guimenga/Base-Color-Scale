@@ -7,6 +7,7 @@ import { ContrastPreview } from '../preview/Contrast'
 import { CurvesPreview } from '../preview/Curves'
 import { InUse } from '../preview/InUse'
 import { NewScalePreview } from '../preview/NewScalePreview'
+import { VariablesPreview } from '../preview/Variables'
 import { useStore } from '../store'
 import { cx } from '../util'
 import styles from './Preview.css'
@@ -19,8 +20,8 @@ const TABS: { id: PreviewTab; label: string }[] = [
   { id: 'ui', label: 'UI' },
 ]
 
-/** Tabs built so far; Variables arrives with Phase 3 and UI with Phase 5. */
-const AVAILABLE: PreviewTab[] = ['in-use', 'curves', 'contrast']
+/** Tabs built so far; UI arrives with Phase 5. */
+const AVAILABLE: PreviewTab[] = ['in-use', 'curves', 'contrast', 'variables']
 
 export function Preview() {
   const { state, dispatch } = useStore()
@@ -77,7 +78,7 @@ export function Preview() {
         </div>
       </div>
       <div id="preview-panel" class={styles.content} role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {isNew ? <NewScalePreview /> : tab === 'curves' ? <CurvesPreview /> : tab === 'contrast' ? <ContrastPreview /> : <InUse />}
+        {isNew ? <NewScalePreview /> : tab === 'curves' ? <CurvesPreview /> : tab === 'contrast' ? <ContrastPreview /> : tab === 'variables' ? <VariablesPreview /> : <InUse />}
       </div>
     </main>
   )

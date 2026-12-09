@@ -1,0 +1,136 @@
+/**
+ * Primitives (SPEC §12): reads local variables for the preview, writes what the
+ * UI planned, and deletes variables only after the user confirmed in the UI.
+ * Only local collections are read or written.
+ */
+import { rgbToHex, toFigmaColor, webCodeSyntax } from '../engine/colorEngine'
+import { applyVariableIds } from '../lib/variables'
+import type { OperationResult } from '../types/events'
+import type { DeleteVariablesPayload, FileVariableValue, PrimitivesPayload, RemovedStepMap, VariableIdMap, VariablesInfo } from '../types/variables'
+import { saveDocumentState } from './state'
+
+function isAlias(v: VariableValue): v is VariableAlias {
+  return typeof v === 'object' && v !== null && 'type' in v && v.type === 'VARIABLE_ALIAS'
+}
+
+function isColor(v: VariableValue): v is RGB | RGBA {
+  return typeof v === 'object' && v !== null && 'r' in v && 'g' in v && 'b' in v
+}
+
+function readValue(v: VariableValue): FileVariableValue {
+  if (isAlias(v)) return { kind: 'alias', id: v.id }
+  if (isColor(v)) return { kind: 'color', hex: rgbToHex({ r: v.r, g: v.g, b: v.b }) }
+  return { kind: 'other' }
+}
+
+export async function readVariables(): Promise<VariablesInfo> {
+  const [collections, variables] = await Promise.all([figma.variables.getLocalVariableCollectionsAsync(), figma.variables.getLocalVariablesAsync()])
+  return {
+    collections: collections.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })) })),
+    variables: variables.map((v) => {
+      const values: Record<string, FileVariableValue> = {}
+      for (const [modeId, value] of Object.entries(v.valuesByMode)) values[modeId] = readValue(value)
+      const out = {
+        id: v.id,
+        name: v.name,
+        collectionId: v.variableCollectionId,
+        type: v.resolvedType,
+        values,
+        hiddenFromPublishing: v.hiddenFromPublishing,
+        scopes: [...v.scopes],
+      }
+      return v.codeSyntax.WEB !== undefined ? { ...out, webSyntax: v.codeSyntax.WEB } : out
+    }),
+  }
+}
+
+function countText(created: number, updated: number, skipped: number): string {
+  const plural = (n: number): string => (n === 1 ? 'variable' : 'variables')
+  let text: string
+  if (created > 0 && updated > 0) text = `Created ${created}, updated ${updated} variables`
+  else if (created > 0) text = `Created ${created} ${plural(created)}`
+  else if (updated > 0) text = `Updated ${updated} ${plural(updated)}`
+  else text = 'Variables already up to date'
+  return skipped > 0 ? `${text} · skipped ${skipped}` : text
+}
+
+export async function writePrimitives(p: PrimitivesPayload): Promise<OperationResult> {
+  let collection: VariableCollection
+  if ('id' in p.collection) {
+    const found = await figma.variables.getVariableCollectionByIdAsync(p.collection.id)
+    if (!found || found.remote) return { action: 'primitives', ok: false, message: 'The collection no longer exists. Pick another one.' }
+    collection = found
+  } else {
+    collection = figma.variables.createVariableCollection(p.collection.newName)
+    collection.renameMode(collection.modes[0].modeId, 'Value')
+  }
+
+  // Fresh look at the collection, in case it changed since the UI planned.
+  const inCollection = (await figma.variables.getLocalVariablesAsync()).filter((v) => v.variableCollectionId === collection.id)
+  const byName = new Map(inCollection.map((v) => [v.name, v]))
+  const byId = new Map(inCollection.map((v) => [v.id, v]))
+
+  const ids: VariableIdMap = {}
+  const warnings: string[] = []
+  let created = 0
+  let updated = 0
+  let skipped = 0
+
+  for (const item of p.items) {
+    try {
+      let v = item.variableId ? byId.get(item.variableId) ?? null : null
+      if (!v) {
+        const same = byName.get(item.name)
+        if (same) {
+          const alias = Object.values(same.valuesByMode).some(isAlias)
+          if (same.resolvedType !== 'COLOR' || (alias && !item.overwriteAlias)) {
+            skipped++
+            warnings.push(`${item.name} already exists and was skipped`)
+            continue
+          }
+          v = same
+        }
+      }
+      if (!item.write && v) {
+        ids[item.scaleId] = { ...ids[item.scaleId], [item.step]: v.id }
+        continue
+      }
+      if (!v) {
+        v = figma.variables.createVariable(item.name, collection, 'COLOR')
+        created++
+      } else {
+        if (v.name !== item.name) v.name = item.name
+        updated++
+      }
+      const color = toFigmaColor(item.rgb)
+      for (const mode of collection.modes) v.setValueForMode(mode.modeId, color)
+      v.scopes = []
+      v.hiddenFromPublishing = p.hideFromPublishing
+      if (p.codeSyntax) v.setVariableCodeSyntax('WEB', webCodeSyntax(item.name))
+      ids[item.scaleId] = { ...ids[item.scaleId], [item.step]: v.id }
+    } catch (err) {
+      skipped++
+      warnings.push(`${item.name}: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+
+  saveDocumentState(applyVariableIds(p.state, ids))
+  figma.commitUndo()
+  return { action: 'primitives', ok: true, message: countText(created, updated, skipped), created, updated, skipped, warnings, ids }
+}
+
+export async function deleteVariables(p: DeleteVariablesPayload): Promise<OperationResult> {
+  const removed: RemovedStepMap = {}
+  let deleted = 0
+  for (const item of p.variables) {
+    const v = await figma.variables.getVariableByIdAsync(item.id)
+    if (v && !v.remote) {
+      v.remove()
+      deleted++
+    }
+    removed[item.scaleId] = [...(removed[item.scaleId] ?? []), item.step]
+  }
+  saveDocumentState(applyVariableIds(p.state, {}, removed))
+  figma.commitUndo()
+  return { action: 'delete-variables', ok: true, message: `Deleted ${deleted} ${deleted === 1 ? 'variable' : 'variables'}`, removed }
+}

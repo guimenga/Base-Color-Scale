@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.1.0 — 2026-12-09
+
+First release: one-color OKLCH scales, WCAG 2.2 contrast, palettes on canvas, primitives and a semantic Light/Dark color system as Figma variables (Phases 1–5).
 
 ### Phase 5 — Color system (R7, R8)
 

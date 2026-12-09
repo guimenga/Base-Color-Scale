@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+### Phase 5 — Color system (R7, R8)
+
+#### Added
+- **System view:** the rail's System button becomes available once there is a scale.
+  - **Header:** "Semantic system", with ⋯ › Reset all roles.
+  - **Scales block:** five dropdowns (Brand, Neutral, Success, Warning, Critical).
+    - Each one is filled by name by default. Critical also accepts "destructive", "danger" or "error", so older scales still fit.
+    - Brand falls back to the first scale that no other slot uses.
+    - When a scale is missing, **Add missing scales** opens Add scales with only those suggestions checked, and you stay in the System view.
+- **Roles list (R7):** four collapsible groups.
+  - Each row shows a chip ("Aa" in the ink on the surface, or a line sample), the ratio and a badge (AAA / AA / AA L / Fail; for lines 3:1 / Fail / deco).
+  - A sparkle marks roles that auto-pick changed. Ratios that pass by less than 0.1 (e.g. dark link at 4.50) are underlined as "tight".
+- **Pair editor (R8):** selecting a role opens it inline and folds the other groups.
+  - Each mode shows its ratio, level and two dropdowns: Surface and Ink, or Background and Line for lines. The options are white, black and every step of every scale.
+  - It shows the auto-pick note, e.g. "success/600 gave 4.37:1 (below AA), so the surface moved to 700."
+  - A hand edit freezes both modes and adds the role to `editedRoles`. A failing edit shows Fail and a warning and is never fixed silently.
+  - **Auto-pick** (only for edited roles) fixes from the steps you picked. **Reset** restores the default steps. Esc closes the editor.
+- **UI preview tab:** a sample app drawn only with role colors, in Light or Dark (the moon now works on this tab).
+  - It has a nav, stats with status chips, a chart from brand steps, a critical alert, a team list, a form with a ring and brand controls, and a success toast.
+  - With a role selected, a banner reads "Showing where success is used · 3 places", and those places get a dashed outline. The outline is `#006FD1` on light and `#7CC4F8` on dark, instead of the spec's `#0D99FF`, which is below 3:1 on white.
+  - The UI tab is also available from scale views.
+- **Semantic collection** (`WRITE_SEMANTIC`, one undo step):
+  - "Semantic" with modes Light and Dark, holding 20 variables named as in SPEC §13 (`color/background`, `color/foreground`, …, `color/ring`).
+  - Values are aliases to the primitives, with the scopes and WEB code syntax (`var(--color-background)`) from the spec.
+  - **Primitives first:** primitives for the scales the roles use are created or updated first, in the same step. The button asks first: "This will first create 56 primitives in Primitives (new)."
+  - **Matching:** stored ids, then names. The footer reads "Create" or "Update semantic collection", or "up to date" when every alias already points at the right primitive.
+  - **Mode limit:** if Figma refuses the Dark mode, nothing else is written (an empty collection created a moment earlier is removed). The footer then offers "Semantic Light" and "Semantic Dark" with one mode each.
+- **Engine:**
+  - `ColorRef` accepts `exact: true`, a hand-picked step index with no 11-step remap.
+  - `resolveRole(s)` takes optional label names, so labels show "destructive/600" when that scale fills the critical slot.
+
+#### Changed
+- **destructive → critical:** the suggestion, the role and the semantic variables (`color/critical`, `color/critical-foreground`) are now named "critical". The engine fixtures were updated for the name only; the colors are unchanged. Existing scales named "destructive" keep their name and fill the Critical slot automatically.
+
+#### Decisions (Dec 9, 2026)
+- **Old "destructive" scales:** they are left alone, not renamed.
+- **Which scale plays which role:** matched by name, and editable in the Scales block.
+- **White and black:** they become primitives in the neutral group (`color/neutral/white`), only when a role uses them (today only white is used: the card and link surfaces in Light).
+- **Code syntax:** semantic variables always get WEB code syntax, as SPEC §13 says. The "Add CSS code syntax" switch still applies only to primitives.
+- **Dark mode:** it applies to the UI tab only; the scale tabs stay Light.
+
+### Engine
+- `STATUS_DEFAULTS.destructive` → `critical`, and the `destructive` role → `critical`. Colors are unchanged.
+- Added `ColorRef.exact` and a `labels` argument to `resolveRole` / `resolveRoles`. Existing calls behave as before.
+
 ### Phase 4 — Multiple scales (R4)
 
 #### Added

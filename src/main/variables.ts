@@ -9,7 +9,7 @@ import type { OperationResult } from '../types/events'
 import type { DeleteVariablesPayload, FileVariableValue, PrimitivesPayload, RemovedStepMap, VariableIdMap, VariablesInfo } from '../types/variables'
 import { saveDocumentState } from './state'
 
-function isAlias(v: VariableValue): v is VariableAlias {
+export function isAlias(v: VariableValue): v is VariableAlias {
   return typeof v === 'object' && v !== null && 'type' in v && v.type === 'VARIABLE_ALIAS'
 }
 
@@ -54,11 +54,21 @@ function countText(created: number, updated: number, skipped: number): string {
   return skipped > 0 ? `${text} · skipped ${skipped}` : text
 }
 
-export async function writePrimitives(p: PrimitivesPayload): Promise<OperationResult> {
+export interface PrimitivesOutcome {
+  collection: VariableCollection
+  ids: VariableIdMap
+  created: number
+  updated: number
+  skipped: number
+  warnings: string[]
+}
+
+/** Writes primitives without saving the state or closing the undo step (shared with the semantic write). */
+export async function writePrimitivesCore(p: PrimitivesPayload): Promise<PrimitivesOutcome | { error: string }> {
   let collection: VariableCollection
   if ('id' in p.collection) {
     const found = await figma.variables.getVariableCollectionByIdAsync(p.collection.id)
-    if (!found || found.remote) return { action: 'primitives', ok: false, message: 'The collection no longer exists. Pick another one.' }
+    if (!found || found.remote) return { error: 'The collection no longer exists. Pick another one.' }
     collection = found
   } else {
     collection = figma.variables.createVariableCollection(p.collection.newName)
@@ -114,6 +124,13 @@ export async function writePrimitives(p: PrimitivesPayload): Promise<OperationRe
     }
   }
 
+  return { collection, ids, created, updated, skipped, warnings }
+}
+
+export async function writePrimitives(p: PrimitivesPayload): Promise<OperationResult> {
+  const out = await writePrimitivesCore(p)
+  if ('error' in out) return { action: 'primitives', ok: false, message: out.error }
+  const { ids, created, updated, skipped, warnings } = out
   saveDocumentState(applyVariableIds(p.state, ids))
   figma.commitUndo()
   return { action: 'primitives', ok: true, message: countText(created, updated, skipped), created, updated, skipped, warnings, ids }

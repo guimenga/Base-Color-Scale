@@ -98,3 +98,43 @@ export interface DeleteVariablesPayload {
 export type VariableIdMap = Record<string, Record<string, string>>
 /** scaleId → step names whose ids are dropped */
 export type RemovedStepMap = Record<string, string[]>
+
+// Semantic collection (SPEC §13) ------------------------------------------------------
+
+/** The primitive a semantic value aliases. */
+export type AliasTarget = { kind: 'step'; scaleId: string; step: string } | { kind: 'base'; which: 'white' | 'black' }
+
+export interface BaseItem {
+  which: 'white' | 'black'
+  /** "color/neutral/white" */
+  name: string
+  rgb: RGB
+  variableId?: string
+}
+
+export interface SemanticItem {
+  /** "color/background" */
+  name: string
+  role: string
+  scopes: ('FRAME_FILL' | 'SHAPE_FILL' | 'TEXT_FILL' | 'STROKE_COLOR' | 'EFFECT_COLOR')[]
+  light: AliasTarget
+  dark: AliasTarget
+}
+
+export interface SemanticPayload {
+  /** Written first, in the same undo step. Its `state` is not used. */
+  primitives: PrimitivesPayload
+  base: BaseItem[]
+  /** true: two collections, "Semantic Light" and "Semantic Dark" (when the plan allows one mode). */
+  split: boolean
+  items: SemanticItem[]
+  /** Stored semantic ids (SystemConfig.variableIds). */
+  ids: Record<string, string>
+  state: PluginState
+}
+
+/** Ids the semantic write produced; saved in SystemConfig. */
+export interface SystemIds {
+  variableIds: Record<string, string>
+  baseIds: { white?: string; black?: string }
+}

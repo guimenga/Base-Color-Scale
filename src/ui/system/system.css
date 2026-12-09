@@ -1,0 +1,308 @@
+.header {
+  flex: 0 0 auto;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--bcs-border);
+}
+
+.headerIcon {
+  flex: 0 0 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--bcs-radius);
+  background: var(--bcs-bg-tertiary);
+}
+
+.headerText {
+  flex: 1;
+  min-width: 0;
+}
+
+.headerTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.headerSub {
+  margin: 0;
+  overflow: hidden;
+  color: var(--bcs-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerMore {
+  margin-right: -8px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Scales (slots) */
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 16px 12px;
+}
+
+.slot {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.slotLabel {
+  color: var(--bcs-text-secondary);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.emptyText {
+  margin: 0;
+  color: var(--bcs-text-secondary);
+}
+
+/* Roles list */
+.roles {
+  padding: 8px 8px 16px;
+}
+
+.columns,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 92px;
+  align-items: center;
+  column-gap: 4px;
+}
+
+.columns {
+  padding: 0 8px 4px;
+  color: var(--bcs-text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.group {
+  margin: 0;
+}
+
+.groupHeading {
+  margin: 0;
+  font: inherit;
+}
+
+.groupButton {
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 0 2px;
+  border: 0;
+  border-radius: var(--bcs-radius);
+  background: transparent;
+  color: var(--bcs-text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.groupButton:hover {
+  background: var(--bcs-bg-secondary);
+}
+
+.groupChevron {
+  display: flex;
+}
+
+.groupLabel {
+  flex: 1;
+}
+
+.groupCount {
+  color: var(--bcs-text-secondary);
+}
+
+.roleList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  width: 100%;
+  min-height: 29px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--bcs-radius);
+  background: transparent;
+  color: var(--bcs-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--bcs-bg-secondary);
+}
+
+.rowSelected,
+.rowSelected:hover {
+  background: var(--bcs-brand-bg);
+}
+
+.rowSelected .roleText {
+  color: var(--bcs-brand-text);
+  font-weight: 600;
+}
+
+.roleName {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.roleText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sparkle {
+  flex: 0 0 auto;
+  color: var(--bcs-brand);
+}
+
+.modeCell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chip {
+  flex: 0 0 26px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--bcs-swatch-edge);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.lineSample {
+  width: 16px;
+  height: 10px;
+  border: 1.5px solid;
+  border-radius: 3px;
+}
+
+.ratio {
+  flex: 0 0 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tight {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+/* Pair editor (R8) */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 4px 0 8px;
+  padding: 12px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-bg-secondary);
+}
+
+.editorMode {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editorHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editorTitle {
+  flex: 1;
+  font-weight: 600;
+}
+
+.editorRatio {
+  font-variant-numeric: tabular-nums;
+}
+
+.editorFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.editorField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.editorLabel {
+  color: var(--bcs-text-secondary);
+}
+
+.note {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  color: var(--bcs-brand-text);
+}
+
+.note .sparkle {
+  margin-top: 2px;
+  color: inherit;
+}
+
+.warn {
+  margin: 0;
+  color: var(--bcs-error-text);
+}
+
+.editorButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.editorButton {
+  flex: 1;
+}

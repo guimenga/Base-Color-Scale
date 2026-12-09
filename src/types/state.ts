@@ -21,9 +21,19 @@ export interface ScaleConfig {
   variableIds?: Record<string, string>
 }
 
+/** The scales the roles are built from (SPEC §13). */
+export type Slot = 'brand' | 'neutral' | 'success' | 'warning' | 'critical'
+
 export interface SystemConfig {
   roles: RoleSpec[]
+  /** Roles changed by hand: never auto-adjusted. */
   editedRoles: string[]
+  /** Scale id picked for a slot; a missing slot is matched by name. */
+  slots?: Partial<Record<Slot, string>>
+  /** Semantic variable ids by name ("color/background"), or "light:"/"dark:" + name with two collections. */
+  variableIds?: Record<string, string>
+  /** The white and black primitives, created in the neutral group when a role uses them. */
+  baseIds?: { white?: string; black?: string }
 }
 
 export interface CanvasPrefs {

@@ -9,6 +9,8 @@ import { ScaleSection } from '../panel/ScaleSection'
 import { SourceSection } from '../panel/SourceSection'
 import { StepInspector } from '../panel/StepInspector'
 import { useStore } from '../store'
+import { SystemBody, SystemHeader } from '../system/SystemPanel'
+import { SystemFooter } from '../system/SystemFooter'
 import { Footer } from './Footer'
 import styles from './Panel.css'
 
@@ -60,6 +62,17 @@ export function Panel() {
   const { state } = useStore()
   const isNew = state.doc.activeView.kind === 'new'
   const inspecting = !isNew && state.local.selectedStep !== null
+  if (state.doc.activeView.kind === 'system') {
+    return (
+      <aside class={styles.panel} aria-label="Semantic system">
+        <SystemHeader />
+        <div class={styles.body}>
+          <SystemBody />
+        </div>
+        <SystemFooter />
+      </aside>
+    )
+  }
   return (
     <aside class={styles.panel} aria-label={isNew ? 'New scale' : 'Scale settings'}>
       {isNew ? (

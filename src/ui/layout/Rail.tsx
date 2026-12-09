@@ -7,7 +7,9 @@ import type { ScaleConfig } from '../../types/state'
 import { RailItem } from '../components/RailItem'
 import { AddScales } from '../menus/AddScales'
 import { ScaleMenu } from '../menus/ScaleMenu'
+import { resolveSlots } from '../../lib/system'
 import { activeScale, useStore } from '../store'
+import { SystemIcon } from '../system/SystemPanel'
 import { cx } from '../util'
 import styles from './Rail.css'
 
@@ -30,9 +32,10 @@ export function Rail() {
   const view = state.doc.activeView
   const scales = state.doc.scales
   const [menu, setMenu] = useState<{ scaleId: string; at: { x: number; y: number }; from: HTMLElement | null } | null>(null)
-  const [adding, setAdding] = useState<number | null>(null)
   const addRef = useRef<HTMLButtonElement>(null)
+  const adding = state.local.addScales
   const template = activeScale(state.doc) ?? scales[0] ?? null
+  const setAdding = (open: boolean): void => dispatch({ type: 'LOCAL', patch: { addScales: open ? { only: null } : null } })
 
   const onAdd = (): void => {
     // With no scale yet, + is the R1 new-scale form; afterwards it opens Add scales (R4).
@@ -40,7 +43,7 @@ export function Rail() {
       dispatch({ type: 'SET_VIEW', view: { kind: 'new' } })
       return
     }
-    setAdding(adding === null ? addRef.current?.getBoundingClientRect().top ?? 64 : null)
+    setAdding(adding === null)
   }
 
   return (
@@ -70,14 +73,20 @@ export function Rail() {
           </button>
         </li>
       </ul>
-      <span title="Color system (Phase 5)" class={styles.systemWrap}>
-        <button type="button" class={styles.system} disabled aria-label="Color system">
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M8 2 14 5 8 8 2 5Z M2 8l6 3 6-3 M2 11l6 3 6-3" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round" />
-          </svg>
-          <span>System</span>
-        </button>
-      </span>
+      <button
+        type="button"
+        class={cx(styles.system, view.kind === 'system' && styles.systemSelected)}
+        disabled={scales.length === 0}
+        aria-current={view.kind === 'system' ? 'page' : undefined}
+        title={scales.length === 0 ? 'Create a scale first' : 'Color system: semantic roles in Light and Dark'}
+        onClick={() => {
+          dispatch({ type: 'SET_VIEW', view: { kind: 'system' } })
+          dispatch({ type: 'SET_TAB', tab: 'ui' })
+        }}
+      >
+        <SystemIcon />
+        <span>System</span>
+      </button>
       {menu ? (
         <ScaleMenu
           scaleId={menu.scaleId}
@@ -90,10 +99,11 @@ export function Rail() {
       ) : null}
       {adding !== null && template ? (
         <AddScales
-          template={template}
-          top={adding}
+          template={resolveSlots(state.doc).brand ?? template}
+          top={addRef.current?.getBoundingClientRect().top ?? 64}
+          only={adding.only}
           onClose={() => {
-            setAdding(null)
+            setAdding(false)
             addRef.current?.focus()
           }}
         />

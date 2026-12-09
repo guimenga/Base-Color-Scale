@@ -1,0 +1,379 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--bcs-brand-text);
+}
+
+.missing {
+  padding: 24px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-bg);
+  color: var(--bcs-text-secondary);
+}
+
+.missingTitle {
+  margin: 0 0 4px;
+  color: var(--bcs-text);
+  font-weight: 600;
+}
+
+/* The sample app: only role colors from here on. */
+.app {
+  --hl: var(--bcs-highlight-on-light);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-fg);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--background-fg);
+  font-size: 11px;
+}
+
+.dark {
+  --hl: var(--bcs-highlight-on-dark);
+}
+
+.highlight {
+  outline: 1.5px dashed var(--hl);
+  outline-offset: 2px;
+}
+
+.app p {
+  margin: 0;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-fg);
+}
+
+.logo {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--brand);
+}
+
+.brandName {
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.tab {
+  padding: 10px 0 8px;
+  color: var(--muted-fg);
+  border-bottom: 2px solid transparent;
+}
+
+.tabOn {
+  color: var(--background-fg);
+  font-weight: 600;
+  border-bottom-color: var(--brand);
+}
+
+.search {
+  margin-left: auto;
+  width: 96px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--input-fg);
+  border-radius: 6px;
+  color: var(--muted-fg);
+}
+
+.bell {
+  position: relative;
+  display: flex;
+}
+
+.dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--critical);
+}
+
+.avatar {
+  flex: 0 0 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--brand-subtle);
+  color: var(--brand-subtle-fg);
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.pageHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pageHead > div {
+  flex: 1;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sub {
+  color: var(--muted-fg);
+}
+
+.btnMuted,
+.btnBrand {
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.btnMuted {
+  background: var(--muted);
+  color: var(--background-fg);
+}
+
+.btnBrand {
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border-fg);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--card-fg);
+}
+
+.cardLabel {
+  color: var(--muted-fg);
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.chip {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cardTitle {
+  font-weight: 600;
+}
+
+.segment {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 5px;
+  background: var(--muted);
+  color: var(--muted-fg);
+  font-size: 9px;
+}
+
+.segment > span {
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.segmentOn {
+  background: var(--card);
+  color: var(--card-fg);
+}
+
+.chart {
+  height: 72px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-fg);
+}
+
+.bar {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+}
+
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--critical);
+  color: var(--critical-fg);
+}
+
+.alertText {
+  flex: 1;
+}
+
+.alertAction {
+  font-weight: 600;
+}
+
+.link {
+  color: var(--link-fg);
+  font-weight: 500;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-fg);
+}
+
+.personText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.input {
+  display: block;
+  padding: 5px 8px;
+  border: 1px solid var(--input-fg);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1.5px var(--ring-fg);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.check {
+  width: 12px;
+  height: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+
+.switch {
+  position: relative;
+  width: 24px;
+  height: 14px;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: var(--brand);
+}
+
+.knob {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand-fg);
+}
+
+.progressRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.progress {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--muted);
+  overflow: hidden;
+}
+
+.progressFill {
+  display: block;
+  width: 65%;
+  height: 100%;
+  background: var(--brand);
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--success);
+  color: var(--success-fg);
+  font-weight: 500;
+}

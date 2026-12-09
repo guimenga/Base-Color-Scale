@@ -407,10 +407,10 @@ export function scaleFromOklch(source: OKLCH, overrides: Partial<Omit<ScaleParam
 // Suggestions for extra scales (Add scales popover)
 // ---------------------------------------------------------------------------
 
-export const STATUS_DEFAULTS: Record<'success' | 'warning' | 'destructive', OKLCH> = {
+export const STATUS_DEFAULTS: Record<'success' | 'warning' | 'critical', OKLCH> = {
   success: { l: 0.62, c: 0.15, h: 150 },
   warning: { l: 0.75, c: 0.16, h: 80 },
-  destructive: { l: 0.6, c: 0.2, h: 27 },
+  critical: { l: 0.6, c: 0.2, h: 27 },
 }
 export const NEUTRAL_CHROMA = 0.012
 export const MIN_STATUS_HUE_GAP = 20
@@ -458,8 +458,11 @@ export function suggestScales(brand: OKLCH): ScaleSuggestion[] {
 // Semantic roles (color system) with auto-pick
 // ---------------------------------------------------------------------------
 
-/** Step indices refer to the 11-step template and are remapped for other step counts. */
-export type ColorRef = { scale: string; step: number } | 'white' | 'black'
+/**
+ * Step indices refer to the 11-step template and are remapped for other step counts,
+ * unless `exact` is set (a step picked by hand on the actual scale).
+ */
+export type ColorRef = { scale: string; step: number; exact?: boolean } | 'white' | 'black'
 
 export interface ModeRule {
   surface: ColorRef
@@ -490,7 +493,7 @@ export const DEFAULT_ROLES: RoleSpec[] = [
   { name: 'link', group: 'brand', kind: 'pair', minRatio: 4.5, light: { surface: 'white', ink: R('brand', 6), adjust: { part: 'ink', direction: 1 } }, dark: { surface: R('neutral', 9), ink: R('brand', 4), adjust: { part: 'ink', direction: -1 } } },
   { name: 'success', group: 'status', kind: 'pair', minRatio: 4.5, light: { surface: R('success', 6), ink: R('success', 0), adjust: { part: 'surface', direction: 1 } }, dark: { surface: R('success', 4), ink: R('success', 10), adjust: { part: 'surface', direction: -1 } } },
   { name: 'warning', group: 'status', kind: 'pair', minRatio: 4.5, light: { surface: R('warning', 3), ink: R('warning', 10), adjust: { part: 'surface', direction: -1 } }, dark: { surface: R('warning', 4), ink: R('warning', 10), adjust: { part: 'surface', direction: -1 } } },
-  { name: 'destructive', group: 'status', kind: 'pair', minRatio: 4.5, light: { surface: R('destructive', 6), ink: R('destructive', 0), adjust: { part: 'surface', direction: 1 } }, dark: { surface: R('destructive', 4), ink: R('destructive', 10), adjust: { part: 'surface', direction: -1 } } },
+  { name: 'critical', group: 'status', kind: 'pair', minRatio: 4.5, light: { surface: R('critical', 6), ink: R('critical', 0), adjust: { part: 'surface', direction: 1 } }, dark: { surface: R('critical', 4), ink: R('critical', 10), adjust: { part: 'surface', direction: -1 } } },
   { name: 'border', group: 'lines', kind: 'line', minRatio: 0, light: { surface: 'white', ink: R('neutral', 2) }, dark: { surface: R('neutral', 9), ink: R('neutral', 8) } },
   { name: 'input', group: 'lines', kind: 'line', minRatio: 3, light: { surface: 'white', ink: R('neutral', 4), adjust: { part: 'ink', direction: 1 } }, dark: { surface: R('neutral', 9), ink: R('neutral', 6), adjust: { part: 'ink', direction: -1 } } },
   { name: 'ring', group: 'lines', kind: 'line', minRatio: 3, light: { surface: R('neutral', 0), ink: R('brand', 4), adjust: { part: 'ink', direction: 1 } }, dark: { surface: R('neutral', 10), ink: R('brand', 4), adjust: { part: 'ink', direction: -1 } } },
@@ -525,16 +528,20 @@ export function mapTemplateStep(step: number, n: number): number {
   return Math.round((step * (n - 1)) / 10)
 }
 
-export function resolveRole(spec: RoleSpec, scales: Record<string, ScaleStep[]>): ResolvedRole {
+/**
+ * `scales` is keyed by the names the roles use (brand, neutral, success, warning, critical).
+ * `labels` optionally maps those keys to the names shown in labels (e.g. critical → "destructive").
+ */
+export function resolveRole(spec: RoleSpec, scales: Record<string, ScaleStep[]>, labels: Record<string, string> = {}): ResolvedRole {
   const get = (ref: ColorRef, offset = 0): ResolvedColor | null => {
     if (ref === 'white') return { ref, label: 'white', rgb: WHITE, hex: '#FFFFFF' }
     if (ref === 'black') return { ref, label: 'black', rgb: BLACK, hex: '#000000' }
     const sc = scales[ref.scale]
     if (!sc) throw new Error(`Missing scale "${ref.scale}" for role "${spec.name}"`)
-    const i = mapTemplateStep(ref.step, sc.length) + offset
+    const i = (ref.exact ? ref.step : mapTemplateStep(ref.step, sc.length)) + offset
     if (i < 0 || i >= sc.length) return null
     const st = sc[i]
-    return { ref: { scale: ref.scale, step: i }, label: `${ref.scale}/${st.name}`, rgb: st.rgb, hex: st.hex }
+    return { ref: { scale: ref.scale, step: i, exact: true }, label: `${labels[ref.scale] ?? ref.scale}/${st.name}`, rgb: st.rgb, hex: st.hex }
   }
   const resolveMode = (rule: ModeRule): ResolvedMode => {
     const s0 = get(rule.surface)
@@ -567,8 +574,8 @@ export function resolveRole(spec: RoleSpec, scales: Record<string, ScaleStep[]>)
   return { spec, light: resolveMode(spec.light), dark: resolveMode(spec.dark) }
 }
 
-export function resolveRoles(scales: Record<string, ScaleStep[]>, roles: RoleSpec[] = DEFAULT_ROLES): ResolvedRole[] {
-  return roles.map((r) => resolveRole(r, scales))
+export function resolveRoles(scales: Record<string, ScaleStep[]>, roles: RoleSpec[] = DEFAULT_ROLES, labels: Record<string, string> = {}): ResolvedRole[] {
+  return roles.map((r) => resolveRole(r, scales, labels))
 }
 
 // ---------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import { ContrastPreview } from '../preview/Contrast'
 import { CurvesPreview } from '../preview/Curves'
 import { InUse } from '../preview/InUse'
 import { NewScalePreview } from '../preview/NewScalePreview'
+import { SampleApp } from '../preview/SampleApp'
 import { VariablesPreview } from '../preview/Variables'
 import { useStore } from '../store'
 import { cx } from '../util'
@@ -20,14 +21,19 @@ const TABS: { id: PreviewTab; label: string }[] = [
   { id: 'ui', label: 'UI' },
 ]
 
-/** Tabs built so far; UI arrives with Phase 5. */
-const AVAILABLE: PreviewTab[] = ['in-use', 'curves', 'contrast', 'variables']
+/** The System view only has the UI tab; scale views have all of them. */
+const SCALE_TABS: PreviewTab[] = ['in-use', 'curves', 'contrast', 'variables', 'ui']
 
 export function Preview() {
   const { state, dispatch } = useStore()
   const isNew = state.doc.activeView.kind === 'new'
-  const enabled = (t: PreviewTab): boolean => (isNew ? t === 'in-use' : AVAILABLE.includes(t))
-  const tab: PreviewTab = enabled(state.doc.ui.previewTab) ? state.doc.ui.previewTab : 'in-use'
+  const isSystem = state.doc.activeView.kind === 'system'
+  const enabled = (t: PreviewTab): boolean => (isNew ? t === 'in-use' : isSystem ? t === 'ui' : SCALE_TABS.includes(t))
+  const tab: PreviewTab = enabled(state.doc.ui.previewTab) ? state.doc.ui.previewTab : isSystem ? 'ui' : 'in-use'
+  // Dark mode applies to the UI tab (role colors have a Dark value; scales do not).
+  const darkOn = tab === 'ui'
+  const mode = darkOn ? state.doc.ui.previewMode : 'light'
+  const setMode = (m: 'light' | 'dark'): void => dispatch({ type: 'SET_UI', patch: { previewMode: m } })
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   const onKeyDown = (e: KeyboardEvent): void => {
@@ -60,7 +66,7 @@ export function Preview() {
                 aria-controls="preview-panel"
                 aria-disabled={!on}
                 tabIndex={tab === t.id ? 0 : -1}
-                title={on ? undefined : 'Not available yet'}
+                title={on ? undefined : isSystem ? 'Pick a scale in the rail for this view' : 'Create the scale first'}
                 onClick={() => on && dispatch({ type: 'SET_TAB', tab: t.id })}
               >
                 {t.label}
@@ -69,16 +75,24 @@ export function Preview() {
           })}
         </div>
         <div class={styles.modes} role="group" aria-label="Preview mode">
-          <button type="button" class={cx(styles.mode, styles.modeActive)} aria-pressed="true" aria-label="Light preview" title="Light preview">
+          <button type="button" class={cx(styles.mode, mode === 'light' && styles.modeActive)} aria-pressed={mode === 'light'} aria-label="Light preview" title="Light preview" onClick={() => setMode('light')}>
             <IconSunSmall24 />
           </button>
-          <button type="button" class={styles.mode} aria-pressed="false" aria-disabled="true" aria-label="Dark preview (not available yet)" title="Dark preview comes with the color system">
+          <button
+            type="button"
+            class={cx(styles.mode, mode === 'dark' && styles.modeActive)}
+            aria-pressed={mode === 'dark'}
+            aria-disabled={!darkOn}
+            aria-label={darkOn ? 'Dark preview' : 'Dark preview (UI tab only)'}
+            title={darkOn ? 'Dark preview' : 'Dark preview applies to the UI tab'}
+            onClick={() => darkOn && setMode('dark')}
+          >
             <IconMoonSmall24 />
           </button>
         </div>
       </div>
       <div id="preview-panel" class={styles.content} role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {isNew ? <NewScalePreview /> : tab === 'curves' ? <CurvesPreview /> : tab === 'contrast' ? <ContrastPreview /> : tab === 'variables' ? <VariablesPreview /> : <InUse />}
+        {isNew ? <NewScalePreview /> : tab === 'curves' ? <CurvesPreview /> : tab === 'contrast' ? <ContrastPreview /> : tab === 'variables' ? <VariablesPreview /> : tab === 'ui' ? <SampleApp /> : <InUse />}
       </div>
     </main>
   )

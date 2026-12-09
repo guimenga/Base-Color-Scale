@@ -4,6 +4,7 @@
  */
 import { DEFAULT_SCALE_PARAMS, parseColor, type ScaleParams, type StepOverride } from '../engine/colorEngine'
 import type { InputFormat, OutputPrefs, PluginState, PreviewTab, ScaleConfig } from '../types/state'
+import { migrateSystem } from './system'
 
 export const STATE_VERSION = 1
 
@@ -201,9 +202,7 @@ export function migrateState(raw: string): PluginState | null {
     if (isBool(ui.apca)) state.ui.apca = ui.apca
     if (oneOf(ui.pickerMode, ['hsv', 'oklch'] as const)) state.ui.pickerMode = ui.pickerMode
   }
-  // System roles are validated in Phase 5; until then a stored system is kept as is.
-  if (isObj(data.system) && Array.isArray(data.system.roles) && Array.isArray(data.system.editedRoles)) {
-    state.system = data.system as unknown as PluginState['system']
-  }
+  // Roles are kept by name; unknown ones are dropped and missing ones restored.
+  state.system = migrateSystem(data.system)
   return state
 }

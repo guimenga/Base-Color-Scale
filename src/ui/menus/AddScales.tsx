@@ -40,11 +40,13 @@ interface AddScalesProps {
   template: ScaleConfig
   /** Top of the + button, to line the popover up with it. */
   top: number
+  /** Pre-check only these suggestions (the system's missing scales). */
+  only?: string[] | null
   onClose: () => void
 }
 
 /** R4: suggestions, harmony and a free color, each added as its own scale. */
-export function AddScales({ template, top, onClose }: AddScalesProps) {
+export function AddScales({ template, top, only, onClose }: AddScalesProps) {
   const { state, dispatch } = useStore()
   const ref = useRef<HTMLDivElement>(null)
   const [tab, setTab] = useState<Tab>('suggested')
@@ -52,7 +54,7 @@ export function AddScales({ template, top, onClose }: AddScalesProps) {
 
   const brand = useMemo(() => generateScale(template.params).source.oklch, [template.params])
   const [items, setItems] = useState<Suggestion[]>(() => suggestionsFor(brand))
-  const [checked, setChecked] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((s) => [s.name, s.selectedByDefault])))
+  const [checked, setChecked] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((s) => [s.name, only ? only.includes(s.name) : s.selectedByDefault])))
   const taken = state.doc.scales.map((s) => s.name)
 
   const ramps = useMemo(

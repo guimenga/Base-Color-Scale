@@ -168,15 +168,15 @@ describe('suggestions and roles', () => {
   const sug = suggestScales(brand.source.oklch)
   const byName = Object.fromEntries(sug.map((s) => [s.name, s]))
 
-  it('suggests neutral + status scales and flags destructive near the brand hue', () => {
-    expect(sug.filter((s) => s.selectedByDefault).map((s) => s.name)).toEqual(['neutral', 'success', 'warning', 'destructive'])
-    expect(byName.destructive.warning?.code).toBe('HUE_TOO_CLOSE_TO_BRAND')
-    expect(byName.destructive.warning?.suggestedHue).toBe(20)
+  it('suggests neutral + status scales and flags critical near the brand hue', () => {
+    expect(sug.filter((s) => s.selectedByDefault).map((s) => s.name)).toEqual(['neutral', 'success', 'warning', 'critical'])
+    expect(byName.critical.warning?.code).toBe('HUE_TOO_CLOSE_TO_BRAND')
+    expect(byName.critical.warning?.suggestedHue).toBe(20)
     expect(byName.success.warning).toBeUndefined()
   })
 
   const scales: Record<string, ScaleStep[]> = { brand: brand.steps }
-  for (const name of ['neutral', 'success', 'warning', 'destructive']) scales[name] = scaleFromOklch(byName[name].source).steps
+  for (const name of ['neutral', 'success', 'warning', 'critical']) scales[name] = scaleFromOklch(byName[name].source).steps
   const roles = Object.fromEntries(resolveRoles(scales).map((r) => [r.spec.name, r]))
 
   it('every default role passes in both modes', () => {
@@ -201,5 +201,17 @@ describe('suggestions and roles', () => {
   })
   it('marks decorative borders as having no minimum', () => {
     expect(roles.border.light.level).toBe('Decorative')
+  })
+  it('names the critical role and labels refs with the shown scale names', () => {
+    expect(roles.critical.light.surface.label).toBe('critical/600')
+    const relabeled = resolveRoles(scales, undefined, { critical: 'destructive' })
+    expect(relabeled.find((r) => r.spec.name === 'critical')?.light.surface.label).toBe('destructive/600')
+  })
+  it('exact refs use the actual step index (no template remap)', () => {
+    const seven: Record<string, ScaleStep[]> = { ...scales, neutral: scaleFromOklch(byName.neutral.source, { steps: 7, naming: 'index' }).steps }
+    const spec = { ...roles.background.spec, light: { surface: { scale: 'neutral', step: 1, exact: true }, ink: { scale: 'neutral', step: 6, exact: true } } }
+    const r = resolveRoles(seven, [spec])[0]
+    expect(r.light.surface.ref).toEqual({ scale: 'neutral', step: 1, exact: true })
+    expect(resolveRoles(seven, [{ ...spec, light: { surface: { scale: 'neutral', step: 1 }, ink: { scale: 'neutral', step: 6 } } }])[0].light.surface.ref).toEqual({ scale: 'neutral', step: 1, exact: true })
   })
 })

@@ -2,7 +2,7 @@ import type { EventHandler } from '@create-figma-plugin/utilities'
 
 import type { PalettePayload } from './palette'
 import type { PluginState, WindowSize } from './state'
-import type { DeleteVariablesPayload, PrimitivesPayload, RemovedStepMap, VariableIdMap, VariablesInfo } from './variables'
+import type { DeleteVariablesPayload, PrimitivesPayload, RemovedStepMap, SemanticPayload, SystemIds, VariableIdMap, VariablesInfo } from './variables'
 
 // main → UI ------------------------------------------------------------------
 
@@ -25,7 +25,7 @@ export interface SelectionColorHandler extends EventHandler {
 }
 
 export interface OperationResult {
-  action: 'palette' | 'primitives' | 'delete-variables'
+  action: 'palette' | 'primitives' | 'delete-variables' | 'semantic'
   ok: boolean
   /** Shown in the toast. */
   message: string
@@ -37,6 +37,10 @@ export interface OperationResult {
   ids?: VariableIdMap
   /** Step names whose variables were deleted. Already saved in the document state by the main thread. */
   removed?: RemovedStepMap
+  /** Semantic and base ids written. Already saved in the document state by the main thread. */
+  system?: SystemIds
+  /** The plan allows one mode per collection: offer two collections instead. */
+  modeLimit?: boolean
 }
 
 /** Result of a write action. The main thread has already shown a toast. */
@@ -102,4 +106,9 @@ export interface DeleteVariablesHandler extends EventHandler {
   handler: (payload: DeleteVariablesPayload) => void
 }
 
-// Later phases: WRITE_SEMANTIC (Phase 5).
+
+/** Writes the semantic collection (and the primitives it aliases) in one undo step. */
+export interface WriteSemanticHandler extends EventHandler {
+  name: 'WRITE_SEMANTIC'
+  handler: (payload: SemanticPayload) => void
+}

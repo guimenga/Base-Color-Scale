@@ -20,7 +20,7 @@ A Figma plugin that turns one color into a perceptually uniform OKLCH scale, let
 - WCAG 2.2 contrast for every step against white and black, plus a step-against-step contrast grid.
 - "Add palette to file": a labeled palette on the canvas.
 - "Add to library": local Figma variables (primitives), created or updated, never duplicated.
-- Multiple scales, with suggestions (tinted neutral, success, warning, destructive, harmonies).
+- Multiple scales, with suggestions (tinted neutral, success, warning, critical, harmonies).
 - A semantic color system (surface + ink pairs, lines) for Light and Dark, with automatic contrast fixes, a live sample UI and a semantic variables collection that aliases the primitives.
 
 **Non-goals (v1)**
@@ -258,8 +258,8 @@ Figma links (file key `21OVMqf9G1FrfXt9fT6wGu`). With the Figma MCP connected, u
 
 ### R4 — Add scales
 - `+` opens a popover anchored to the rail (340 px wide): title "Add scales" + close; SegmentedControl Suggested · Harmony · From a color; one-line explanation ("Built from brand (43°)…").
-- **Suggested**: checkboxes with name, hue/chroma note and a mini ramp: neutral (brand hue, C 0.012), success (150°), warning (80°), destructive (27°). All checked by default (`suggestScales()`).
-- **Hue warning**: if a status hue is less than 20° from the brand hue, show "destructive is 16° from brand" with a "Use 20°" button that applies `suggestedHue`.
+- **Suggested**: checkboxes with name, hue/chroma note and a mini ramp: neutral (brand hue, C 0.012), success (150°), warning (80°), critical (27°). All checked by default (`suggestScales()`).
+- **Hue warning**: if a status hue is less than 20° from the brand hue, show "critical is 16° from brand" with a "Use 20°" button that applies `suggestedHue`.
 - **Harmony**: complementary, analogous ±30°, triadic ±120°, unchecked.
 - **From a color**: the same form as R1 Source.
 - Footer: Cancel, "Add N scales". New scales copy the active scale's steps, naming and curve presets (not its overrides) and use auto pin. Names must be unique (append `-2`).
@@ -275,9 +275,9 @@ Figma links (file key `21OVMqf9G1FrfXt9fT6wGu`). With the Figma MCP connected, u
 
 ### R7 — Color system (Light)
 - Rail **System** selected. Panel header "Semantic system" (subtitle "12 roles · Light + Dark · aliases primitives", ⋯ with Reset all).
-- Roles list with column headers ROLE · LIGHT · DARK and collapsible groups: Surfaces + text (background, card, muted), Brand (brand, brand-subtle, link), Status (success, warning, destructive), Lines · 3:1 for controls (border, input, ring). Each row: name + a sparkle icon if auto-pick changed it; for each mode a chip (surface with "Aa" in the ink, or a line sample), the ratio and a badge (AAA / AA / AA L / Fail; lines: 3:1 / Fail / deco).
+- Roles list with column headers ROLE · LIGHT · DARK and collapsible groups: Surfaces + text (background, card, muted), Brand (brand, brand-subtle, link), Status (success, warning, critical), Lines · 3:1 for controls (border, input, ring). Each row: name + a sparkle icon if auto-pick changed it; for each mode a chip (surface with "Aa" in the ink, or a line sample), the ratio and a badge (AAA / AA / AA L / Fail; lines: 3:1 / Fail / deco).
 - Footer: "Create semantic collection".
-- Preview **UI**: a sample app drawn only with role colors: top nav (brand logo, active tab with brand underline, search field with input border, bell with destructive dot, avatar in brand-subtle), page header (foreground title, muted-foreground subtitle, Export = muted + foreground, New project = brand + brand-foreground), 3 stat cards (card + border; deltas as success/warning/destructive chips), chart card (bars from brand steps), destructive alert, team list (brand-subtle avatars, status chips: success, warning, muted; "View all" link), form card (label, focused input with ring, muted helper, checked checkbox and switch in brand + brand-foreground, progress with muted track and brand fill), success toast.
+- Preview **UI**: a sample app drawn only with role colors: top nav (brand logo, active tab with brand underline, search field with input border, bell with critical dot, avatar in brand-subtle), page header (foreground title, muted-foreground subtitle, Export = muted + foreground, New project = brand + brand-foreground), 3 stat cards (card + border; deltas as success/warning/critical chips), chart card (bars from brand steps), critical alert, team list (brand-subtle avatars, status chips: success, warning, muted; "View all" link), form card (label, focused input with ring, muted helper, checked checkbox and switch in brand + brand-foreground, progress with muted track and brand fill), success toast.
 
 ### R8 — Color system (Dark) + pair editor
 - Selecting a role highlights its row and opens the **pair editor** inline (other groups collapse): for each mode, ratio + level, Surface and Ink dropdowns (every step of every scale, plus white and black; for lines: Background and Line), and the auto-pick note, e.g. "Auto-pick: success/600 gave 4.37:1 (below AA), so the surface moved to 700." Buttons: Auto-pick, Reset. A hand-edited role is added to `editedRoles` and is no longer auto-adjusted; if it fails, it shows Fail and a warning, and is never silently fixed.
@@ -318,7 +318,7 @@ Figma links (file key `21OVMqf9G1FrfXt9fT6wGu`). With the Figma MCP connected, u
 | link | pair | 4.5 | white · brand/600 | neutral/900 · brand/400 | ink |
 | success | pair | 4.5 | success/600 · success/50 | success/400 · success/950 | surface |
 | warning | pair | 4.5 | warning/300 · warning/950 | warning/400 · warning/950 | surface |
-| destructive | pair | 4.5 | destructive/600 · destructive/50 | destructive/400 · destructive/950 | surface |
+| critical | pair | 4.5 | critical/600 · critical/50 | critical/400 · critical/950 | surface |
 | border | line | 0 (decorative) | white · neutral/200 | neutral/900 · neutral/800 | — |
 | input | line | 3 | white · neutral/400 | neutral/900 · neutral/600 | line |
 | ring | line | 3 | neutral/50 · brand/400 | neutral/950 · brand/400 | line |
@@ -327,7 +327,7 @@ Figma links (file key `21OVMqf9G1FrfXt9fT6wGu`). With the Figma MCP connected, u
 
 **Semantic collection ("Semantic", modes Light and Dark):**
 - Names: `color/{role}` for surfaces and `color/{role}-foreground` for inks (background → `color/background` + `color/foreground`; card → `color/card` + `color/card-foreground`; …). link, border, input and ring create only their ink/line variable (`color/link`, `color/border`, `color/input`, `color/ring`).
-- Values are aliases (`figma.variables.createVariableAlias`) to the primitive variables for each mode. White and black become primitives `color/base/white` and `color/base/black` when used.
+- Values are aliases (`figma.variables.createVariableAlias`) to the primitive variables for each mode. White and black become primitives in the neutral group (`color/neutral/white`, `color/neutral/black`) when a role uses them.
 - Scopes: surfaces `FRAME_FILL`, `SHAPE_FILL`; inks `TEXT_FILL`, `SHAPE_FILL`; border and input `STROKE_COLOR`; ring `STROKE_COLOR`, `EFFECT_COLOR`.
 - Code syntax WEB `var(--color-{role})`.
 - If primitives are missing, create or update them first in the same action (state this in the confirmation).
@@ -370,8 +370,8 @@ Work phase by phase. At the end of each phase: tests and typecheck pass, the plu
 - ~~Final curve presets and default range (Phase 1)~~ **Decided (Dec 8, 2026):** keep linear 0.975 → 0.24 for all hues (the fixtures depend on it). Revisit per-hue tuning later if needed.
 - ~~Default pin step (Phase 1)~~ **Decided (Dec 8, 2026):** the closest-lightness step ("Auto", 400 for #FE6B1B). Users can still pick 500 in the dropdown.
 - ~~Step naming for counts other than 11 (Phase 1)~~ **Decided (Dec 8, 2026):** 50–950 shows as 100s (100, 200, …) when steps ≠ 11 and is disabled in the dropdown; going back to 11 steps restores 50–950 if it was chosen.
-- Harmony suggestions: names and whether they get default lightness/chroma (Phase 4).
-- White/black as explicit primitives (Phase 5).
+- ~~Harmony suggestions: names and whether they get default lightness/chroma (Phase 4)~~ **Decided (Dec 9, 2026):** the engine's names (complementary, analogous-a/b, triadic-a/b); brand lightness and chroma, hue rotated.
+- ~~White/black as explicit primitives (Phase 5)~~ **Decided (Dec 9, 2026):** created in the neutral scale's group (`color/neutral/white`), only when a role uses them.
 - Display-P3 support (after v1).
 
 ## 17. Glossary

@@ -4,9 +4,10 @@ import { useContext } from 'preact/hooks'
 import { parseColor, type ScaleParams } from '../engine/colorEngine'
 import { createScaleConfig, defaultParams, defaultState } from '../lib/state'
 import { addScales, deleteScale, duplicateScale, moveScale } from '../lib/scales'
+import { applySystemIds } from '../lib/semantic'
 import { applyVariableIds } from '../lib/variables'
 import type { ActiveView, CanvasPrefs, InputFormat, PluginState, PreviewTab, ScaleConfig, UiPrefs, VariablePrefs } from '../types/state'
-import type { RemovedStepMap, VariableIdMap, VariablesInfo } from '../types/variables'
+import type { RemovedStepMap, SystemIds, VariableIdMap, VariablesInfo } from '../types/variables'
 
 export const DEFAULT_SOURCE = '#FE6B1B'
 
@@ -44,6 +45,12 @@ export interface LocalState {
   variables: VariablesInfo | null
   /** Scale waiting for the delete confirmation. */
   deleting: string | null
+  /** Role open in the pair editor (R8); its uses are highlighted in the UI preview. */
+  selectedRole: string | null
+  /** The last semantic write hit the plan's mode limit: offer two collections. */
+  modeLimit: boolean
+  /** Add scales popover is open; `only` pre-checks these suggestions (missing system scales). */
+  addScales: null | { only: string[] | null }
 }
 
 export interface AppState {
@@ -64,10 +71,11 @@ export type Action =
   | { type: 'TOGGLE_SECTION'; id: SectionId; open?: boolean }
   | { type: 'SET_CANVAS'; patch: Partial<Omit<CanvasPrefs, 'labels'>>; labels?: Partial<CanvasPrefs['labels']> }
   | { type: 'SET_UI'; patch: Partial<Omit<UiPrefs, 'previewTab'>> }
-  | { type: 'LOCAL'; patch: Partial<Pick<LocalState, 'contrastMode' | 'customBg' | 'outputTab' | 'replaceExisting' | 'busy' | 'deleting'>> }
+  | { type: 'LOCAL'; patch: Partial<Pick<LocalState, 'contrastMode' | 'customBg' | 'outputTab' | 'replaceExisting' | 'busy' | 'deleting' | 'selectedRole' | 'modeLimit' | 'addScales'>> }
   | { type: 'SET_VARIABLES'; patch: Partial<VariablePrefs> }
   | { type: 'VARIABLES_INFO'; info: VariablesInfo }
-  | { type: 'APPLY_VARIABLE_IDS'; ids: VariableIdMap; removed: RemovedStepMap }
+  | { type: 'APPLY_VARIABLE_IDS'; ids: VariableIdMap; removed: RemovedStepMap; system?: SystemIds }
+  | { type: 'UPDATE_DOC'; update: (doc: PluginState) => PluginState }
   | { type: 'ADD_SCALES'; configs: ScaleConfig[] }
   | { type: 'DUPLICATE_SCALE'; id: string; newId: string }
   | { type: 'MOVE_SCALE'; id: string; delta: -1 | 1 }
@@ -90,6 +98,9 @@ export function initialAppState(): AppState {
       busy: false,
       variables: null,
       deleting: null,
+      selectedRole: null,
+      modeLimit: false,
+      addScales: null,
     },
   }
 }
@@ -142,7 +153,7 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, doc: { ...state.doc, scales }, local: { ...state.local, selectedStep } }
     }
     case 'SET_VIEW':
-      return { ...state, doc: { ...state.doc, activeView: action.view }, local: { ...state.local, selectedStep: null } }
+      return { ...state, doc: { ...state.doc, activeView: action.view }, local: { ...state.local, selectedStep: null, selectedRole: null } }
     case 'SET_TAB':
       return { ...state, doc: { ...state.doc, ui: { ...state.doc.ui, previewTab: action.tab } } }
     case 'SELECT_STEP':
@@ -165,9 +176,15 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'VARIABLES_INFO':
       return { ...state, local: { ...state.local, variables: action.info } }
     case 'APPLY_VARIABLE_IDS':
-      return { ...state, doc: applyVariableIds(state.doc, action.ids, action.removed) }
-    case 'ADD_SCALES':
-      return { ...state, doc: addScales(state.doc, action.configs), local: { ...state.local, selectedStep: null } }
+      return { ...state, doc: applySystemIds(applyVariableIds(state.doc, action.ids, action.removed), action.system) }
+    case 'UPDATE_DOC':
+      return { ...state, doc: action.update(state.doc) }
+    case 'ADD_SCALES': {
+      // From the System view (missing scales), stay there.
+      const doc = addScales(state.doc, action.configs)
+      const keep = state.doc.activeView.kind === 'system'
+      return { ...state, doc: keep ? { ...doc, activeView: state.doc.activeView } : doc, local: { ...state.local, selectedStep: null } }
+    }
     case 'DUPLICATE_SCALE':
       return { ...state, doc: duplicateScale(state.doc, action.id, action.newId), local: { ...state.local, selectedStep: null } }
     case 'MOVE_SCALE':

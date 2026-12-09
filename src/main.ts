@@ -2,6 +2,7 @@ import { emit, on, once, showUI } from '@create-figma-plugin/utilities'
 
 import { addPalette } from './main/palette'
 import { selectedSolidFill } from './main/selection'
+import { writeSemantic } from './main/semantic'
 import { deleteVariables, readVariables, writePrimitives } from './main/variables'
 import { loadDocumentState, loadWindowSize, MIN_WINDOW, saveDocumentState, saveWindowSize } from './main/state'
 import type {
@@ -11,6 +12,7 @@ import type {
   ReadVariablesHandler,
   VariablesInfoHandler,
   WritePrimitivesHandler,
+  WriteSemanticHandler,
   NotifyHandler,
   OperationResultHandler,
   ReadSelectionColorHandler,
@@ -68,6 +70,7 @@ export default async function (): Promise<void> {
   on<AddPaletteHandler>('ADD_PALETTE', (payload) => run('palette', 'add the palette', () => addPalette(payload)))
   on<WritePrimitivesHandler>('WRITE_PRIMITIVES', (payload) => run('primitives', 'write the variables', () => writePrimitives(payload)))
   on<DeleteVariablesHandler>('DELETE_VARIABLES', (payload) => run('delete-variables', 'delete the variables', () => deleteVariables(payload)))
+  on<WriteSemanticHandler>('WRITE_SEMANTIC', (payload) => run('semantic', 'write the semantic collection', () => writeSemantic(payload)))
   on<ReadVariablesHandler>('READ_VARIABLES', () => {
     void sendVariables()
   })

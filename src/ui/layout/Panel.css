@@ -78,6 +78,11 @@
   color: var(--bcs-badge-large-text);
 }
 
+.footerNote {
+  margin: 0 0 8px;
+  color: var(--bcs-text-secondary);
+}
+
 .promptTitle {
   margin: 0;
   font-weight: 600;

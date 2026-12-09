@@ -9,6 +9,7 @@ import { Panel } from './layout/Panel'
 import { DeleteScaleDialog } from './menus/DeleteScaleDialog'
 import { Preview } from './layout/Preview'
 import { Rail } from './layout/Rail'
+import { applySystemIds } from '../lib/semantic'
 import { applyVariableIds } from '../lib/variables'
 import { initialAppState, reducer, StoreContext } from './store'
 import { pendingWrite } from './variablesModel'
@@ -30,14 +31,15 @@ export function App() {
     })
     const offResult = on<OperationResultHandler>('OPERATION_RESULT', (result) => {
       dispatch({ type: 'LOCAL', patch: { busy: false } })
-      if (result.ids || result.removed) {
+      if (result.ids || result.removed || result.system) {
         const ids = result.ids ?? {}
         const removed = result.removed ?? {}
         // The main thread already saved this exact state in the write's undo step.
-        if (pendingWrite.state) lastSaved.current = JSON.stringify(applyVariableIds(pendingWrite.state, ids, removed))
-        pendingWrite.state = null
-        dispatch({ type: 'APPLY_VARIABLE_IDS', ids, removed })
+        if (pendingWrite.state) lastSaved.current = JSON.stringify(applySystemIds(applyVariableIds(pendingWrite.state, ids, removed), result.system))
+        dispatch({ type: 'APPLY_VARIABLE_IDS', ids, removed, system: result.system })
       }
+      pendingWrite.state = null
+      if (result.action === 'semantic') dispatch({ type: 'LOCAL', patch: { modeLimit: result.modeLimit === true } })
     })
     const offVars = on<VariablesInfoHandler>('VARIABLES_INFO', (info) => dispatch({ type: 'VARIABLES_INFO', info }))
     emit<UiReadyHandler>('UI_READY')
@@ -76,6 +78,7 @@ export function App() {
 
   useWindowKeyDown('Escape', () => {
     if (state.local.selectedStep !== null) dispatch({ type: 'SELECT_STEP', index: null })
+    else if (state.local.selectedRole !== null) dispatch({ type: 'LOCAL', patch: { selectedRole: null } })
   })
 
   if (!state.local.loaded) return <div class={styles.loading} aria-busy="true" />

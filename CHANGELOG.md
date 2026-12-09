@@ -37,11 +37,12 @@
 #### Fixed
 - Checkbox outlines now use `--bcs-control-border` (3:1). Figma's default checkbox border is too light (SC 1.4.11).
 
-#### Decisions (please confirm)
+#### Decisions (confirmed Dec 9, 2026)
 - **APCA** is shown as a rounded magnitude ("Lc 92"). Its sign isn't shown because the ink already tells which way round the colors are.
 - **Contrast grid colors:** the preview grid uses grays by level (light theme: AAA `#1E1E1E`, AA `#6E6E6E`, AA Large `#C4C4C4`, Fail white with a border), as in the design. In the dark theme the grays are inverted. The canvas grid uses the light grays and adds the ratio to one decimal, floored.
 - **Palette frame header:** the frame starts with the scale name and a details line (source HEX, pin, step count, "WCAG 2.2"). The spec doesn't mention a header.
 - **Pin marker on the canvas:** the pinned step's name reads "400 · pinned".
+- **Custom background:** kept for the session only, not saved in the file.
 
 #### Still disabled
 - Variables output and "Add to library" (Phase 3), "+" and System (Phases 4–5), Dark preview mode.

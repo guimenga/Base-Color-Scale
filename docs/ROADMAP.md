@@ -1,0 +1,44 @@
+# Roadmap to v1.0
+
+v0.1.0 (Dec 9, 2026) covers SPEC Phases 1–5. This file plans the versions after it. Each version is specced (in SPEC.md or its own section) before it's built, and the same rules apply: tests, build, CHANGELOG, review.
+
+The guiding question: **where does a scale live?** That decision (v0.3) comes before the features that depend on it.
+
+## Decisions
+- **"Library" means this file's local variables** (Dec 10, 2026). They can be read and written. Variables from published libraries in other files stay read-only and are out of scope for now.
+
+## Open questions
+- **Playground storage:** in the file (shared with anyone who opens it) or on the user's machine (`clientStorage`, follows them across files)?
+- **Eyedropper:** whether picking from anywhere on screen works inside a Figma plugin needs a quick test first. Picking from a selected image works either way.
+
+## v0.2: Polish and quick wins
+- **Bug fixes:** fix what turns up in real use.
+- **Contrast in the picker:** an AA/AAA line over the picker area, like Figma's, against a background the user picks.
+- **Picking from an image:** pick a color from a selected image in Figma. The main thread reads the image bytes (no network) and the UI samples them.
+- **Sync status:** a badge when the canvas palette, the variables and the plugin state no longer match.
+
+## v0.3: Library and Playground
+- **Two areas:**
+  - **Library:** scales tied to this file's variables.
+  - **Playground:** free scales that never write variables. They can be added to the canvas, and promoted to Library.
+- **Preview any scale:** a "Preview as…" control in the UI tab swaps any scale into a role (e.g. accent as brand).
+- **Custom roles:** add roles such as accent or info to the color system, with their own semantic variables.
+
+## v0.4: Read existing colors
+- **Import:** turn this file's existing color collections (not only ones the plugin made) into Library scales, fitting lightness, chroma and hue curves to the colors.
+- **Linked palettes:** for a scale tied to variables, "Add palette to file" is replaced by a palette that updates when the scale or its variables change.
+
+## v0.5: Handoff
+- **Export:** tokens JSON (W3C design-token format), CSS custom properties and Tailwind config, copied from the plugin.
+- **Find hardcoded colors:** list fills in the selection or page that aren't variables, and offer the nearest variable.
+
+## v0.6: Checking
+- **Color-blindness simulation:** protanopia, deuteranopia, tritanopia and achromatopsia in the UI preview.
+- **Contrast grid:** every step of one scale against every step of another.
+- **More modes:** high-contrast Light/Dark, and several brands as modes.
+
+## v1.0: Release
+- **Quality:** a full accessibility pass (keyboard, screen reader, both themes) and a performance pass with 15+ scales.
+- **State migration:** saved state from every earlier version still loads.
+- **Docs and onboarding:** first-run empty states and short docs.
+- **Release:** a Figma Community listing with icon, cover and description.

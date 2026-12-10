@@ -2,7 +2,7 @@
  * "Add palette to file" (SPEC §11). Draws what the UI computed; no color math
  * here. The whole write is one undo step.
  */
-import type { RGB } from '../engine/colorEngine'
+import { rgbToHex, type RGB } from '../engine/colorEngine'
 import type { OperationResult } from '../types/events'
 import type { PaletteCard, PaletteGrid, PalettePayload, PaletteScale } from '../types/palette'
 
@@ -75,7 +75,7 @@ function stack(name: string, direction: 'VERTICAL' | 'HORIZONTAL', spacing: numb
   return f
 }
 
-async function swatchCard(card: PaletteCard, stepName: boolean, fonts: Fonts): Promise<FrameNode> {
+async function swatchCard(card: PaletteCard, stepName: boolean, fonts: Fonts, local: Set<string>): Promise<FrameNode> {
   const f = stack(card.name, 'VERTICAL', 4)
   f.counterAxisSizingMode = 'FIXED'
   f.resize(CARD_WIDTH, f.height)
@@ -85,9 +85,16 @@ async function swatchCard(card: PaletteCard, stepName: boolean, fonts: Fonts): P
   block.resize(CARD_WIDTH, BLOCK_HEIGHT)
   block.cornerRadius = 8
   let paint: SolidPaint = solid(card.rgb)
-  if (card.variableId) {
+  // Deleted variables can still be fetched by id (Figma keeps them for undo): bind only to
+  // local variables that exist and still hold this exact color.
+  if (card.variableId && local.has(card.variableId)) {
     const variable = await figma.variables.getVariableByIdAsync(card.variableId)
-    if (variable && variable.resolvedType === 'COLOR') paint = figma.variables.setBoundVariableForPaint(paint, 'color', variable)
+    const hex = rgbToHex(card.rgb)
+    const same =
+      variable !== null &&
+      variable.resolvedType === 'COLOR' &&
+      Object.values(variable.valuesByMode).every((v) => typeof v === 'object' && v !== null && 'r' in v && rgbToHex({ r: v.r, g: v.g, b: v.b }) === hex)
+    if (variable && same) paint = figma.variables.setBoundVariableForPaint(paint, 'color', variable)
   }
   block.fills = [paint]
   if (stepName) {
@@ -156,7 +163,7 @@ function contrastGrid(grid: PaletteGrid, fonts: Fonts): FrameNode {
   return f
 }
 
-async function fillPalette(frame: FrameNode, scale: PaletteScale, payload: PalettePayload, fonts: Fonts): Promise<void> {
+async function fillPalette(frame: FrameNode, scale: PaletteScale, payload: PalettePayload, fonts: Fonts, local: Set<string>): Promise<void> {
   frame.name = `Palette / ${scale.name}`
   frame.layoutMode = 'VERTICAL'
   frame.primaryAxisSizingMode = 'AUTO'
@@ -179,7 +186,7 @@ async function fillPalette(frame: FrameNode, scale: PaletteScale, payload: Palet
     swatches.primaryAxisSizingMode = 'FIXED'
     swatches.resize(GRID_COLUMNS * CARD_WIDTH + (GRID_COLUMNS - 1) * GAP, swatches.height)
   }
-  for (const card of scale.cards) swatches.appendChild(await swatchCard(card, payload.stepName, fonts))
+  for (const card of scale.cards) swatches.appendChild(await swatchCard(card, payload.stepName, fonts, local))
   frame.appendChild(swatches)
 
   if (scale.grid) frame.appendChild(contrastGrid(scale.grid, fonts))
@@ -193,6 +200,7 @@ function findPalette(scaleId: string): FrameNode | null {
 export async function addPalette(payload: PalettePayload): Promise<OperationResult> {
   if (payload.scales.length === 0) return { action: 'palette', ok: false, message: 'No scale to add' }
   const fonts = await loadFonts()
+  const local = new Set((await figma.variables.getLocalVariablesAsync('COLOR')).map((v) => v.id))
   const added: FrameNode[] = []
   const updated: FrameNode[] = []
 
@@ -201,12 +209,12 @@ export async function addPalette(payload: PalettePayload): Promise<OperationResu
     if (existing) {
       // "Replace existing" is checked: the user asked for this frame's contents to be rebuilt.
       for (const child of [...existing.children]) child.remove()
-      await fillPalette(existing, scale, payload, fonts)
+      await fillPalette(existing, scale, payload, fonts, local)
       updated.push(existing)
     } else {
       const frame = figma.createFrame()
       figma.currentPage.appendChild(frame)
-      await fillPalette(frame, scale, payload, fonts)
+      await fillPalette(frame, scale, payload, fonts, local)
       added.push(frame)
     }
   }

@@ -24,6 +24,11 @@ Spec: SPEC §14b. Plan: `docs/ROADMAP.md`.
   - Variables are read again whenever the plugin window regains focus, so edits made in Figma's variables panel show up.
   - Scales written before v0.2 have no record yet. They get one on their next write; until then, differences show as "Update".
 
+### Fixed
+- **Palettes bound to deleted variables:**
+  - **The bug:** "Add palette to file" bound each swatch to the variable id stored for its step, even after that variable was deleted in Figma (Figma still returns deleted variables by id). The swatches then showed the deleted variables' old colors, not the scale's.
+  - **The fix:** swatches are now bound only to variables that still exist in the file and hold exactly the step's color. This is checked in the UI and again in the main thread. Any other swatch gets a plain fill with the scale's color, so the canvas always matches the preview.
+
 ### Decisions (Dec 10, 2026)
 - **Contrast lines:** both white and black at once, one level at a time, with an AA/AAA toggle.
 - **Sync status:** covers primitives only. Live canvas palettes stay in v0.4.

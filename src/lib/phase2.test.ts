@@ -68,11 +68,18 @@ describe('palette payload', () => {
     const lines = palettePayload([{ config, result }], prefs, true).scales[0].cards[4].lines
     expect(lines[0]).toMatch(/^White 2\.86 Fail · Lc \d+$/)
   })
-  it('passes variable ids through for binding', () => {
-    const withVars = { ...config, variableIds: { '400': 'VariableID:1:2' } }
-    const p = palettePayload([{ config: withVars, result }], DEFAULT_OUTPUT.canvas, true)
-    expect(p.scales[0].cards[4].variableId).toBe('VariableID:1:2')
-    expect(p.scales[0].cards[3].variableId).toBeUndefined()
+  it('binds only to variables that exist and hold the step color', () => {
+    const withVars = { ...config, variableIds: { '300': 'VariableID:1:1', '400': 'VariableID:1:2', '500': 'VariableID:gone' } }
+    const v = (id: string, hex: string) => ({ id, name: id, collectionId: 'c', type: 'COLOR' as const, values: { m: { kind: 'color' as const, hex } }, hiddenFromPublishing: false, scopes: [] })
+    const info = { collections: [], variables: [v('VariableID:1:2', result.steps[4].hex), v('VariableID:1:1', '#123456')] }
+    const cards = palettePayload([{ config: withVars, result }], DEFAULT_OUTPUT.canvas, true, info).scales[0].cards
+    expect(cards[4].variableId).toBe('VariableID:1:2')
+    // Value changed since: not bound, so the canvas shows the scale's color.
+    expect(cards[3].variableId).toBeUndefined()
+    // Deleted in Figma (not listed): not bound.
+    expect(cards[5].variableId).toBeUndefined()
+    // Variables not read yet: nothing is bound.
+    expect(palettePayload([{ config: withVars, result }], DEFAULT_OUTPUT.canvas, true).scales[0].cards[4].variableId).toBeUndefined()
   })
   it('uses the best ink for the step name', () => {
     const cards = palettePayload([{ config, result }], DEFAULT_OUTPUT.canvas, true).scales[0].cards

@@ -83,6 +83,7 @@ export function Footer() {
       configs.map((config) => ({ config, result: generateScale(config.params) })),
       doc.output.canvas,
       state.local.replaceExisting,
+      state.local.variables,
     )
     dispatch({ type: 'LOCAL', patch: { busy: true } })
     emit<AddPaletteHandler>('ADD_PALETTE', payload)

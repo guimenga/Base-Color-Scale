@@ -1,10 +1,11 @@
 import { useMemo } from 'preact/hooks'
 
 import { generateScale } from '../engine/colorEngine'
-import { findCollection, patternError, planVariables } from '../lib/variables'
+import { findCollection, patternError, planVariables, variableDrift, type DriftRow } from '../lib/variables'
 import type { PluginState } from '../types/state'
 import type { FileCollection, VariablesPlan } from '../types/variables'
 import { useStore } from './store'
+import { generateCached } from './systemModel'
 
 export interface VariablesModel {
   plan: VariablesPlan
@@ -26,6 +27,19 @@ export function useVariablesModel(): VariablesModel {
   const target = findCollection(info, prefs.collectionName)
   const plan = useMemo(() => planVariables(scales, prefs, info, target), [scales, prefs, info, target])
   return { plan, target, patternError: patternError(prefs.namePattern, scales.length), loaded: info !== null, scaleCount: scales.length }
+}
+
+/** Variables changed in Figma since the plugin wrote them, across all scales (SPEC 14b). */
+export function useDrift(): { rows: DriftRow[]; target: FileCollection | null } {
+  const { state } = useStore()
+  const { doc } = state
+  const info = state.local.variables
+  const target = findCollection(info, doc.output.variables.collectionName)
+  const rows = useMemo(
+    () => variableDrift(doc.scales.map((config) => ({ config, result: generateCached(config) })), info, target),
+    [doc.scales, info, target],
+  )
+  return { rows, target }
 }
 
 /**

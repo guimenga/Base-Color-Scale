@@ -9,13 +9,13 @@ The guiding question: **where does a scale live?** That decision (v0.3) comes be
 
 ## Open questions
 - **Playground storage:** in the file (shared with anyone who opens it) or on the user's machine (`clientStorage`, follows them across files)?
-- **Eyedropper:** whether picking from anywhere on screen works inside a Figma plugin needs a quick test first. Picking from a selected image works either way.
+- ~~Eyedropper~~ **Answered (Dec 10, 2026):** Figma doesn't give plugins the screen eyedropper. v0.2 picks from the selection (solid fill or image) and from the user's scales instead.
 
-## v0.2: Polish and quick wins
+## v0.2: Polish and quick wins (built, in review)
 - **Bug fixes:** fix what turns up in real use.
-- **Contrast in the picker:** an AA/AAA line over the picker area, like Figma's, against a background the user picks.
+- **Contrast in the picker:** lines over the picker area for white and black backgrounds, with an AA/AAA toggle.
 - **Picking from an image:** pick a color from a selected image in Figma. The main thread reads the image bytes (no network) and the UI samples them.
-- **Sync status:** a badge when the canvas palette, the variables and the plugin state no longer match.
+- **Sync status:** flag variables changed in Figma since the plugin wrote them, and rewrite them. Canvas palettes wait for v0.4.
 
 ## v0.3: Library and Playground
 - **Two areas:**

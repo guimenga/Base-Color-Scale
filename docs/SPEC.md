@@ -359,6 +359,31 @@ Work phase by phase. At the end of each phase: tests and typecheck pass, the plu
 - Roles resolution with auto-pick, roles list, pair editor (manual refs, Auto-pick, Reset), sample app in Light/Dark with usage highlight, semantic collection with aliases and modes.
 - Done when: the default roles match the fixture table; a manual edit that fails shows Fail and is not auto-fixed; the semantic collection's values are aliases and switch with modes.
 
+## 14b. v0.2: picker and sync (after v0.1)
+
+Planned in `docs/ROADMAP.md`. Decisions from Dec 10, 2026 are marked **(decided)**.
+
+**Contrast lines in the color picker** (both pickers: base color and step override)
+- Two lines over the 2D area, for one level at a time: **on white** and **on black** (decided). Colors above the white line fail on white; colors below the black line fail on black.
+- The level is a toggle in the picker header, **AA (4.5:1) / AAA (7:1)** (decided), stored in `ui.pickerLevel`, default AA.
+- The header also shows the current color's ratio on white and on black (`formatRatio`).
+- The lines are found per column of the area (64 columns) by bisection on its vertical axis. In OKLCH mode they use the gamut-mapped color, like the plane.
+- Lines are decoration (`aria-hidden`); the header text carries the same information.
+
+**Picking colors**
+- Figma doesn't give plugins the screen eyedropper (the `EyeDropper` API is missing in Figma desktop), so the button stays hidden there. The picker gets two other ways in:
+  - **Pick from selection** (eyedropper icon, always shown): reads the selected layer in Figma. A solid fill is applied at once. An image fill opens the **image sampler** in the picker. Otherwise the picker says "Select a layer with a solid fill or an image".
+  - **Image sampler:** the image fit into the picker's area. Clicking picks a pixel. A crosshair moves with arrow keys (Shift = 10 px), Enter picks, Esc goes back. Images are read at most 2048 px on the long side.
+  - **From your scales:** a scale dropdown and that scale's steps as swatches; clicking (or Enter) applies a step.
+
+**Variables sync status** (primitives only, decided)
+- Every primitives write records the written hex per step (`ScaleConfig.variableValues`). Deleting a step's variable drops its record.
+- **Changed in Figma:** a variable in the target collection whose value no longer matches its record, or that became an alias.
+- **Where it shows:** a dot on the scale's rail item; a notice at the top of the Variables tab listing each variable (recorded → current); and the row badge "Changed in Figma".
+- **Rewrite N variables** writes the plugin's current values to just those variables, in one undo step.
+- Variables are read again when the plugin window regains focus, so edits made in Figma's variables panel show up.
+- Scales written before v0.2 have no record. Their differences show as a plain "Update" until their next write.
+
 ## 15. Testing and QA
 
 - **Unit (Vitest):** `colorEngine.test.ts` (given) + `tokens.test.ts` (UI token contrast) + tests for name validation, pattern parsing, state migration and variable matching (pure helpers).

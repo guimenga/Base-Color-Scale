@@ -1,7 +1,7 @@
 import { emit, on, once, showUI } from '@create-figma-plugin/utilities'
 
 import { addPalette } from './main/palette'
-import { selectedSolidFill } from './main/selection'
+import { selectedPaint, selectedSolidFill } from './main/selection'
 import { writeSemantic } from './main/semantic'
 import { deleteVariables, readVariables, writePrimitives } from './main/variables'
 import { loadDocumentState, loadWindowSize, MIN_WINDOW, saveDocumentState, saveWindowSize } from './main/state'
@@ -16,10 +16,12 @@ import type {
   NotifyHandler,
   OperationResultHandler,
   ReadSelectionColorHandler,
+  ReadSelectionPaintHandler,
   ResizeHandler,
   SaveStateHandler,
   SelectionChangedHandler,
   SelectionColorHandler,
+  SelectionPaintHandler,
   StateLoadedHandler,
   UiReadyHandler,
 } from './types/events'
@@ -42,6 +44,12 @@ export default async function (): Promise<void> {
   on<ReadSelectionColorHandler>('READ_SELECTION_COLOR', () => {
     const hex = selectedSolidFill()
     emit<SelectionColorHandler>('SELECTION_COLOR', hex ? { hex } : { error: 'Select a layer with a solid fill' })
+  })
+
+  on<ReadSelectionPaintHandler>('READ_SELECTION_PAINT', () => {
+    selectedPaint()
+      .then((res) => emit<SelectionPaintHandler>('SELECTION_PAINT', res))
+      .catch((err: unknown) => emit<SelectionPaintHandler>('SELECTION_PAINT', { error: err instanceof Error ? err.message : String(err) }))
   })
 
   const sendVariables = async (): Promise<void> => {

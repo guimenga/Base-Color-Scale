@@ -24,6 +24,7 @@
 }
 
 .ramp {
+  position: relative;
   width: 24px;
   height: 44px;
   display: flex;
@@ -34,6 +35,18 @@
 
 .chip {
   flex: 1;
+}
+
+/* Variables changed in Figma. The ring keeps it visible on any step color. */
+.dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bcs-focus);
+  box-shadow: 0 0 0 1.5px var(--bcs-bg);
 }
 
 .label {

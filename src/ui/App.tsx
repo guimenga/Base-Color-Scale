@@ -34,9 +34,10 @@ export function App() {
       if (result.ids || result.removed || result.system) {
         const ids = result.ids ?? {}
         const removed = result.removed ?? {}
+        const values = result.values ?? {}
         // The main thread already saved this exact state in the write's undo step.
-        if (pendingWrite.state) lastSaved.current = JSON.stringify(applySystemIds(applyVariableIds(pendingWrite.state, ids, removed), result.system))
-        dispatch({ type: 'APPLY_VARIABLE_IDS', ids, removed, system: result.system })
+        if (pendingWrite.state) lastSaved.current = JSON.stringify(applySystemIds(applyVariableIds(pendingWrite.state, ids, removed, values), result.system))
+        dispatch({ type: 'APPLY_VARIABLE_IDS', ids, removed, values, system: result.system })
       }
       pendingWrite.state = null
       if (result.action === 'semantic') dispatch({ type: 'LOCAL', patch: { modeLimit: result.modeLimit === true } })
@@ -44,7 +45,11 @@ export function App() {
     const offVars = on<VariablesInfoHandler>('VARIABLES_INFO', (info) => dispatch({ type: 'VARIABLES_INFO', info }))
     emit<UiReadyHandler>('UI_READY')
     emit<ReadVariablesHandler>('READ_VARIABLES')
+    // Variables edited in Figma's panel while the plugin is open show up once it has focus again.
+    const onFocus = (): void => emit<ReadVariablesHandler>('READ_VARIABLES')
+    window.addEventListener('focus', onFocus)
     return () => {
+      window.removeEventListener('focus', onFocus)
       offLoaded()
       offSel()
       offResult()

@@ -7,7 +7,7 @@ import { addScales, deleteScale, duplicateScale, moveScale } from '../lib/scales
 import { applySystemIds } from '../lib/semantic'
 import { applyVariableIds } from '../lib/variables'
 import type { ActiveView, CanvasPrefs, InputFormat, PluginState, PreviewTab, ScaleConfig, UiPrefs, VariablePrefs } from '../types/state'
-import type { RemovedStepMap, SystemIds, VariableIdMap, VariablesInfo } from '../types/variables'
+import type { RemovedStepMap, SystemIds, VariableIdMap, VariableValueMap, VariablesInfo } from '../types/variables'
 
 export const DEFAULT_SOURCE = '#FE6B1B'
 
@@ -74,7 +74,7 @@ export type Action =
   | { type: 'LOCAL'; patch: Partial<Pick<LocalState, 'contrastMode' | 'customBg' | 'outputTab' | 'replaceExisting' | 'busy' | 'deleting' | 'selectedRole' | 'modeLimit' | 'addScales'>> }
   | { type: 'SET_VARIABLES'; patch: Partial<VariablePrefs> }
   | { type: 'VARIABLES_INFO'; info: VariablesInfo }
-  | { type: 'APPLY_VARIABLE_IDS'; ids: VariableIdMap; removed: RemovedStepMap; system?: SystemIds }
+  | { type: 'APPLY_VARIABLE_IDS'; ids: VariableIdMap; removed: RemovedStepMap; values?: VariableValueMap; system?: SystemIds }
   | { type: 'UPDATE_DOC'; update: (doc: PluginState) => PluginState }
   | { type: 'ADD_SCALES'; configs: ScaleConfig[] }
   | { type: 'DUPLICATE_SCALE'; id: string; newId: string }
@@ -176,7 +176,7 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'VARIABLES_INFO':
       return { ...state, local: { ...state.local, variables: action.info } }
     case 'APPLY_VARIABLE_IDS':
-      return { ...state, doc: applySystemIds(applyVariableIds(state.doc, action.ids, action.removed), action.system) }
+      return { ...state, doc: applySystemIds(applyVariableIds(state.doc, action.ids, action.removed, action.values), action.system) }
     case 'UPDATE_DOC':
       return { ...state, doc: action.update(state.doc) }
     case 'ADD_SCALES': {

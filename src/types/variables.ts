@@ -98,6 +98,8 @@ export interface DeleteVariablesPayload {
 export type VariableIdMap = Record<string, Record<string, string>>
 /** scaleId → step names whose ids are dropped */
 export type RemovedStepMap = Record<string, string[]>
+/** scaleId → step name → hex written to that step's variable. */
+export type VariableValueMap = Record<string, Record<string, string>>
 
 // Semantic collection (SPEC §13) ------------------------------------------------------
 

@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased — v0.2 (picker and sync)
+
+Spec: SPEC §14b. Plan: `docs/ROADMAP.md`.
+
+### Added
+- **Contrast lines in the color picker** (base color and step override pickers):
+  - Two lines over the picker area: a solid one for **white** backgrounds and a dashed one for **black**. Colors above the solid line fail on white; colors below the dashed line fail on black.
+  - An **AA / AAA** toggle in the picker header picks the level. It is remembered (`ui.pickerLevel`, default AA).
+  - The header shows the current color's ratio on white and on black, struck through when it's below the level.
+  - At AA the two lines sit almost on top of each other. That is WCAG's math, not a bug: 4.5:1 on white and 4.5:1 on black need nearly the same luminance (0.175–0.183). At AAA they move apart.
+- **Pick from selection** (eyedropper button, always shown):
+  - Reads the layer selected in Figma.
+  - A solid fill is applied at once.
+  - An image fill opens an **image sampler** in the picker: click a pixel, or move the crosshair with the arrow keys (Shift = 10 px) and press Enter. Esc goes back to the picker, and a second Esc closes it.
+  - Images are sampled at most 2048 px on the long side.
+  - Figma doesn't give plugins the screen eyedropper, which is why there was no picker button in Figma before. The screen eyedropper still shows where the browser supports it.
+- **Steps from your scales:** a scale dropdown and its steps as swatches (6 per row, so each is at least 24 px), clicked to apply.
+- **Variables changed in Figma:**
+  - Every primitives write now records the hex it wrote per step (`ScaleConfig.variableValues`).
+  - When a variable's value no longer matches its record, or it became an alias, the scale's rail item gets a dot. The Variables tab then shows a notice listing each one (written → now) and marks the row "Changed in Figma".
+  - **Rewrite N variables** writes the plugin's values to just those variables, in one undo step.
+  - Variables are read again whenever the plugin window regains focus, so edits made in Figma's variables panel show up.
+  - Scales written before v0.2 have no record yet. They get one on their next write; until then, differences show as "Update".
+
+### Decisions (Dec 10, 2026)
+- **Contrast lines:** both white and black at once, one level at a time, with an AA/AAA toggle.
+- **Sync status:** covers primitives only. Live canvas palettes stay in v0.4.
+
 ## v0.1.0 — 2026-12-09
 
 First release: one-color OKLCH scales, WCAG 2.2 contrast, palettes on canvas, primitives and a semantic Light/Dark color system as Figma variables (Phases 1–5).

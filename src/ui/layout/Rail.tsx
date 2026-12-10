@@ -11,9 +11,10 @@ import { resolveSlots } from '../../lib/system'
 import { activeScale, useStore } from '../store'
 import { SystemIcon } from '../system/SystemPanel'
 import { cx } from '../util'
+import { useDrift } from '../variablesModel'
 import styles from './Rail.css'
 
-function ScaleRailItem({ scale, selected, onMenu }: { scale: ScaleConfig; selected: boolean; onMenu: (at: { x: number; y: number }) => void }) {
+function ScaleRailItem({ scale, selected, changed, onMenu }: { scale: ScaleConfig; selected: boolean; changed: boolean; onMenu: (at: { x: number; y: number }) => void }) {
   const { dispatch } = useStore()
   const hexes = useMemo(() => generateScale(scale.params).steps.map((s) => s.hex), [scale.params])
   return (
@@ -21,6 +22,7 @@ function ScaleRailItem({ scale, selected, onMenu }: { scale: ScaleConfig; select
       hexes={hexes}
       label={scale.name}
       selected={selected}
+      changed={changed}
       onClick={() => dispatch({ type: 'SET_VIEW', view: { kind: 'scale', scaleId: scale.id } })}
       onMenu={onMenu}
     />
@@ -31,6 +33,8 @@ export function Rail() {
   const { state, dispatch } = useStore()
   const view = state.doc.activeView
   const scales = state.doc.scales
+  const drift = useDrift()
+  const changed = new Set(drift.rows.map((r) => r.scaleId))
   const [menu, setMenu] = useState<{ scaleId: string; at: { x: number; y: number }; from: HTMLElement | null } | null>(null)
   const addRef = useRef<HTMLButtonElement>(null)
   const adding = state.local.addScales
@@ -54,6 +58,7 @@ export function Rail() {
             <ScaleRailItem
               scale={s}
               selected={view.kind === 'scale' && view.scaleId === s.id}
+              changed={changed.has(s.id)}
               onMenu={(at) => setMenu({ scaleId: s.id, at, from: document.activeElement as HTMLElement | null })}
             />
           </li>

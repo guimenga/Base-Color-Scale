@@ -2,7 +2,7 @@ import type { EventHandler } from '@create-figma-plugin/utilities'
 
 import type { PalettePayload } from './palette'
 import type { PluginState, WindowSize } from './state'
-import type { DeleteVariablesPayload, PrimitivesPayload, RemovedStepMap, SemanticPayload, SystemIds, VariableIdMap, VariablesInfo } from './variables'
+import type { DeleteVariablesPayload, PrimitivesPayload, RemovedStepMap, SemanticPayload, SystemIds, VariableIdMap, VariableValueMap, VariablesInfo } from './variables'
 
 // main → UI ------------------------------------------------------------------
 
@@ -18,6 +18,14 @@ export interface SelectionChangedHandler extends EventHandler {
 }
 
 export type SelectionColorResult = { hex: string } | { error: string }
+
+/** The selected layer's top visible fill: a solid color, or an image's bytes to sample in the UI. */
+export type SelectionPaintResult = { kind: 'solid'; hex: string } | { kind: 'image'; bytes: Uint8Array } | { error: string }
+
+export interface SelectionPaintHandler extends EventHandler {
+  name: 'SELECTION_PAINT'
+  handler: (payload: SelectionPaintResult) => void
+}
 
 export interface SelectionColorHandler extends EventHandler {
   name: 'SELECTION_COLOR'
@@ -37,6 +45,8 @@ export interface OperationResult {
   ids?: VariableIdMap
   /** Step names whose variables were deleted. Already saved in the document state by the main thread. */
   removed?: RemovedStepMap
+  /** Hex written to each primitive (with ids). Already saved in the document state by the main thread. */
+  values?: VariableValueMap
   /** Semantic and base ids written. Already saved in the document state by the main thread. */
   system?: SystemIds
   /** The plan allows one mode per collection: offer two collections instead. */
@@ -66,6 +76,12 @@ export interface UiReadyHandler extends EventHandler {
 export interface SaveStateHandler extends EventHandler {
   name: 'SAVE_STATE'
   handler: (state: PluginState) => void
+}
+
+/** The color picker's "Pick from selection": main replies with SELECTION_PAINT. */
+export interface ReadSelectionPaintHandler extends EventHandler {
+  name: 'READ_SELECTION_PAINT'
+  handler: () => void
 }
 
 export interface ReadSelectionColorHandler extends EventHandler {

@@ -5,6 +5,8 @@ export type PreviewTab = 'in-use' | 'curves' | 'contrast' | 'variables' | 'ui'
 export type PreviewMode = 'light' | 'dark'
 /** The color picker's 2D area: HSV (saturation × brightness) or OKLCH (chroma × lightness). */
 export type PickerMode = 'hsv' | 'oklch'
+/** The level the picker's contrast lines show: AA 4.5:1 or AAA 7:1. */
+export type PickerLevel = 'aa' | 'aaa'
 
 export type ActiveView = { kind: 'scale'; scaleId: string } | { kind: 'system' } | { kind: 'new' }
 
@@ -19,6 +21,8 @@ export interface ScaleConfig {
   lockedSteps: number[]
   /** Step name → Figma variable id, after a write. */
   variableIds?: Record<string, string>
+  /** Step name → hex last written to its variable, to tell edits made in Figma apart. */
+  variableValues?: Record<string, string>
 }
 
 /** The scales the roles are built from (SPEC §13). */
@@ -60,6 +64,7 @@ export interface UiPrefs {
   previewMode: PreviewMode
   apca: boolean
   pickerMode: PickerMode
+  pickerLevel: PickerLevel
 }
 
 export interface PluginState {

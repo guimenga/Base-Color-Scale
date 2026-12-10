@@ -105,7 +105,7 @@ describe('state migration (phase 2)', () => {
     const s = defaultState()
     const old = { ...s, ui: { previewTab: 'contrast', previewMode: 'light', apca: true } }
     const back = migrateState(JSON.stringify(old))
-    expect(back?.ui).toEqual({ previewTab: 'contrast', previewMode: 'light', apca: true, pickerMode: 'hsv' })
+    expect(back?.ui).toEqual({ previewTab: 'contrast', previewMode: 'light', apca: true, pickerMode: 'hsv', pickerLevel: 'aa' })
   })
   it('keeps a stored picker mode', () => {
     const s = defaultState()

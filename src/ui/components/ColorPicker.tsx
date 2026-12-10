@@ -1,14 +1,20 @@
-import { IconButton, IconEyedropperSmall24, SegmentedControl } from '@create-figma-plugin/ui'
+import { IconButton, IconEyedropper24, IconEyedropperSmall24, SegmentedControl } from '@create-figma-plugin/ui'
+import { emit as emitToMain, once } from '@create-figma-plugin/utilities'
 import { h, type JSX } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 
-import { linearToSrgb, oklchToLinear, oklchToRgb, parseColor, rgbToHex, rgbToHsl, rgbToOklch, type RGB } from '../../engine/colorEngine'
+import { contrastRatio, formatRatio, linearToSrgb, oklchToLinear, oklchToRgb, parseColor, rgbToHex, rgbToHsl, rgbToOklch, type RGB } from '../../engine/colorEngine'
+import { BLACK, contrastLines, LEVEL_RATIO, polylinePoints, WHITE } from '../../lib/contrastLines'
 import { bareHex } from '../../lib/format'
 import { arrowStep, stepMultiplier, type NumberRange } from '../../lib/keys'
 import { clampToGamut, hsvToRgb, PICKER_C_MAX, rgbToHsv, type Hsv } from '../../lib/picker'
-import type { InputFormat, PickerMode } from '../../types/state'
+import type { ReadSelectionPaintHandler, SelectionPaintHandler } from '../../types/events'
+import type { InputFormat, PickerLevel, PickerMode } from '../../types/state'
+import { activeScale, useStore } from '../store'
+import { generateCached } from '../systemModel'
 import { cx, rafThrottle } from '../util'
 import { eyeDropper } from './eyedropper'
+import { ImageSampler } from './ImageSampler'
 import styles from './ColorPicker.css'
 
 interface Lch {
@@ -35,6 +41,11 @@ export interface ColorPickerProps {
 const MODE_OPTIONS = [
   { value: 'hsv', children: 'HSV' },
   { value: 'oklch', children: 'OKLCH' },
+]
+
+const LEVEL_OPTIONS = [
+  { value: 'aa', children: 'AA' },
+  { value: 'aaa', children: 'AAA' },
 ]
 
 const PLANE_RES = 128
@@ -154,6 +165,13 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
   const [hsv, setHsvState] = useState<Hsv>(() => rgbToHsv(rgb))
   const [lch, setLchState] = useState<Lch>(() => rgbToOklch(rgb))
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const { state, dispatch } = useStore()
+  const level = state.doc.ui.pickerLevel
+  const [sampling, setSampling] = useState<Uint8Array | null>(null)
+  const [pickNote, setPickNote] = useState<string | null>(null)
+  const scales = state.doc.scales
+  const own = activeScale(state.doc)
+  const [swatchScale, setSwatchScale] = useState<string | null>(() => (scales.find((s) => s.id !== own?.id) ?? scales[0] ?? null)?.id ?? null)
   // Refs mirror the state so fast key repeats and pointer moves never read a stale value.
   const hsvRef = useRef(hsv)
   const lchRef = useRef(lch)
@@ -301,6 +319,9 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
 
   // --- Hue slider -----------------------------------------------------------------
   const hue = mode === 'hsv' ? hsv.h : lch.h
+  // Contrast lines for the current hue (SPEC 14b); half-degree steps are plenty.
+  const hueKey = Math.round(hue * 2) / 2
+  const lines = useMemo(() => contrastLines(mode, hueKey, level), [mode, hueKey, level])
   const setHue = (h: number, now = false): void => {
     if (mode === 'hsv') applyHsv({ ...hsvRef.current, h }, now)
     else applyLch({ ...lchRef.current, h }, now)
@@ -335,8 +356,40 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
     }
   }
 
+  // --- Pick from the Figma selection (SPEC 14b) ------------------------------------------
+  const fromSelection = (): void => {
+    setPickNote(null)
+    once<SelectionPaintHandler>('SELECTION_PAINT', (res) => {
+      if ('error' in res) {
+        setPickNote(res.error)
+        return
+      }
+      if (res.kind === 'image') {
+        setSampling(res.bytes)
+        return
+      }
+      const next = parseColor(res.hex)
+      if (next) applyRgb(next)
+    })
+    emitToMain<ReadSelectionPaintHandler>('READ_SELECTION_PAINT')
+  }
+  const endSampling = (): void => setSampling(null)
+  // Back from the sampler: focus the area once it is mounted again.
+  const wasSampling = useRef(false)
+  useEffect(() => {
+    if (wasSampling.current && !sampling) thumbRef.current?.focus()
+    wasSampling.current = sampling !== null
+  }, [sampling])
+
+  // --- Swatches from the user's scales -------------------------------------------------
+  const swatchConfig = scales.find((s) => s.id === swatchScale) ?? scales[0] ?? null
+  const swatches = swatchConfig ? generateCached(swatchConfig).steps : []
+
   // --- Fields -------------------------------------------------------------------------
   const current = mode === 'hsv' ? hsvToRgb(hsv) : oklchToRgb(lch)
+  const onWhite = contrastRatio(current, WHITE)
+  const onBlack = contrastRatio(current, BLACK)
+  const need = LEVEL_RATIO[level]
   const commitText = (text: string): void => {
     const next = parseColor(text)
     if (next) applyRgb(next)
@@ -396,7 +449,9 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
         if (e.key === 'Escape') {
           e.stopPropagation()
           e.preventDefault()
-          onClose(true)
+          // Esc leaves the image sampler first, then closes the picker.
+          if (sampling) endSampling()
+          else onClose(true)
         }
       }}
       onFocusOut={(e) => {
@@ -411,6 +466,42 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
         {mode === 'oklch' ? <span class={styles.hint}>Hatched = outside sRGB</span> : null}
       </div>
 
+      <div class={styles.contrast}>
+        <span class={styles.ratios}>
+          <span class={styles.ratio} title={`On white: ${formatRatio(onWhite)}:1. Above the solid line, colors are below ${need}:1 on white.`}>
+            <svg class={styles.legend} viewBox="0 0 12 4" aria-hidden="true">
+              <line class={styles.legendWhite} x1="0" y1="2" x2="12" y2="2" />
+            </svg>
+            <span>
+              White <strong class={onWhite >= need ? undefined : styles.ratioFail}>{formatRatio(onWhite)}</strong>
+              <span class="bcs-visually-hidden">:1{onWhite >= need ? '' : `, below ${need}:1`}</span>
+            </span>
+          </span>
+          <span class={styles.ratio} title={`On black: ${formatRatio(onBlack)}:1. Below the dashed line, colors are below ${need}:1 on black.`}>
+            <svg class={styles.legend} viewBox="0 0 12 4" aria-hidden="true">
+              <line class={styles.legendBlack} x1="0" y1="2" x2="12" y2="2" />
+            </svg>
+            <span>
+              Black <strong class={onBlack >= need ? undefined : styles.ratioFail}>{formatRatio(onBlack)}</strong>
+              <span class="bcs-visually-hidden">:1{onBlack >= need ? '' : `, below ${need}:1`}</span>
+            </span>
+          </span>
+        </span>
+        <div role="group" aria-label="Contrast lines level" class={styles.mode}>
+          <SegmentedControl options={LEVEL_OPTIONS} value={level} onValueChange={(v: string) => dispatch({ type: 'SET_UI', patch: { pickerLevel: v as PickerLevel } })} />
+        </div>
+      </div>
+
+      {sampling ? (
+        <ImageSampler
+          bytes={sampling}
+          onPick={(c) => {
+            applyRgb(c)
+            endSampling()
+          }}
+          onCancel={endSampling}
+        />
+      ) : (
       <div
         ref={areaRef}
         class={cx(styles.area, mode === 'oklch' && styles.areaOklch)}
@@ -420,6 +511,12 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
         onPointerUp={onAreaUp}
       >
         {mode === 'hsv' ? <div class={styles.hsvShade} /> : <canvas ref={planeRef} class={styles.plane} width={PLANE_RES} height={PLANE_RES} />}
+        <svg class={styles.lines} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <polyline class={styles.haloWhite} points={polylinePoints(lines.onWhite)} />
+          <polyline class={styles.lineWhite} points={polylinePoints(lines.onWhite)} />
+          <polyline class={styles.haloBlack} points={polylinePoints(lines.onBlack)} />
+          <polyline class={styles.lineBlack} points={polylinePoints(lines.onBlack)} />
+        </svg>
         <div
           ref={thumbRef}
           class={styles.thumb}
@@ -435,11 +532,15 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
           onKeyDown={onAreaKey}
         />
       </div>
+      )}
 
       <div class={styles.row}>
+        <IconButton onClick={fromSelection} aria-label="Pick from the selection in Figma (a solid fill or an image)" title="Pick from the selection in Figma (a solid fill or an image)">
+          <IconEyedropperSmall24 />
+        </IconButton>
         {Dropper ? (
           <IconButton onClick={() => void pick()} aria-label="Pick a color from the screen" title="Pick a color from the screen">
-            <IconEyedropperSmall24 />
+            <IconEyedropper24 />
           </IconButton>
         ) : null}
         <div
@@ -477,6 +578,42 @@ export function ColorPicker({ rgb, format, onFormatChange, mode, onModeChange, o
           />
         </div>
       </div>
+
+      {pickNote ? (
+        <p class={styles.pickNote} role="alert">
+          {pickNote}
+        </p>
+      ) : null}
+
+      {swatchConfig ? (
+        <div class={styles.swatchBlock} role="group" aria-label="Steps from your scales">
+          <select
+            class={styles.format}
+            aria-label="Scale to pick a step from"
+            value={swatchConfig.id}
+            onChange={(e) => setSwatchScale((e.currentTarget as HTMLSelectElement).value)}
+          >
+            {scales.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <div class={styles.swatches}>
+            {swatches.map((st) => (
+              <button
+                key={st.name}
+                type="button"
+                class={styles.swatchButton}
+                style={{ background: st.hex }}
+                aria-label={`${swatchConfig.name}/${st.name}, ${bareHex(st.hex)}`}
+                title={`${swatchConfig.name}/${st.name} · ${bareHex(st.hex)}`}
+                onClick={() => applyRgb(st.rgb)}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div class={styles.row}>
         <select

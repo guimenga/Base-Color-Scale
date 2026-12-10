@@ -3,7 +3,7 @@
  * matches scale steps with the variables already in the file and builds the
  * payload. The main thread only executes the plan.
  */
-import { variableName, webCodeSyntax, type ScaleResult } from '../engine/colorEngine'
+import { variableName, webCodeSyntax, type RGB, type ScaleResult } from '../engine/colorEngine'
 import type { PluginState, ScaleConfig, VariablePrefs } from '../types/state'
 import type {
   FileCollection,
@@ -12,6 +12,7 @@ import type {
   RemovedGroup,
   RemovedStepMap,
   VariableIdMap,
+  VariableValueMap,
   VariablesInfo,
   VariablesPlan,
 } from '../types/variables'
@@ -146,17 +147,85 @@ export function primitivesPayload(
  * Stores written variable ids (and drops deleted ones) in the state. Used by
  * both threads so the saved JSON and the UI's state stay identical.
  */
-export function applyVariableIds(state: PluginState, ids: VariableIdMap, removed: RemovedStepMap = {}): PluginState {
+export function applyVariableIds(state: PluginState, ids: VariableIdMap, removed: RemovedStepMap = {}, values: VariableValueMap = {}): PluginState {
   return {
     ...state,
     scales: state.scales.map((s) => {
       const add = ids[s.id]
       const drop = removed[s.id]
-      if (!add && !drop) return s
+      const written = values[s.id]
+      if (!add && !drop && !written) return s
       const next: Record<string, string> = {}
       for (const [step, id] of Object.entries(s.variableIds ?? {})) if (!drop?.includes(step)) next[step] = id
       Object.assign(next, add ?? {})
-      return { ...s, variableIds: next }
+      const nextValues: Record<string, string> = {}
+      for (const [step, hex] of Object.entries(s.variableValues ?? {})) if (!drop?.includes(step)) nextValues[step] = hex
+      Object.assign(nextValues, written ?? {})
+      const out: ScaleConfig = { ...s, variableIds: next }
+      if (Object.keys(nextValues).length > 0) out.variableValues = nextValues
+      else delete out.variableValues
+      return out
     }),
+  }
+}
+
+/** A variable whose value was changed in Figma since the plugin wrote it (SPEC 14b). */
+export interface DriftRow {
+  scaleId: string
+  scaleName: string
+  step: string
+  variableId: string
+  /** The variable's name in the file. */
+  name: string
+  /** Hex the plugin last wrote. */
+  recorded: string
+  /** Hex in the file now, or null when it is now an alias (or not a color). */
+  current: string | null
+  /** The plugin's value now: what a rewrite writes. */
+  rgb: RGB
+  hex: string
+}
+
+/**
+ * Variables in the target collection whose value no longer matches what the
+ * plugin recorded. Rows already equal to the plugin's current value are left
+ * out (nothing to rewrite). Scales without records are skipped.
+ */
+export function variableDrift(scales: { config: ScaleConfig; result: ScaleResult }[], info: VariablesInfo | null, target: FileCollection | null): DriftRow[] {
+  if (!info || !target) return []
+  const byId = new Map(info.variables.filter((v) => v.collectionId === target.id).map((v) => [v.id, v]))
+  const rows: DriftRow[] = []
+  for (const { config, result } of scales) {
+    for (const step of result.steps) {
+      const recorded = config.variableValues?.[step.name]
+      const id = config.variableIds?.[step.name]
+      const v = id ? byId.get(id) : undefined
+      if (!recorded || !id || !v) continue
+      const values = Object.values(v.values)
+      const first = values[0]
+      const current = v.type === 'COLOR' && first?.kind === 'color' && values.every((x) => x.kind === 'color' && x.hex === first.hex) ? first.hex : null
+      if (current === recorded || current === step.hex) continue
+      rows.push({ scaleId: config.id, scaleName: config.name, step: step.name, variableId: id, name: v.name, recorded, current, rgb: step.rgb, hex: step.hex })
+    }
+  }
+  return rows
+}
+
+/** Rewrites just the drifted variables with the plugin's values (SPEC 14b). */
+export function driftPayload(rows: DriftRow[], target: FileCollection, prefs: VariablePrefs, state: PluginState): PrimitivesPayload {
+  return {
+    collection: { id: target.id },
+    items: rows.map((r) => ({
+      scaleId: r.scaleId,
+      step: r.step,
+      name: r.name,
+      rgb: r.rgb,
+      variableId: r.variableId,
+      write: true,
+      ...(r.current === null ? { overwriteAlias: true } : {}),
+    })),
+    codeSyntax: prefs.codeSyntax,
+    hideFromPublishing: prefs.hideFromPublishing,
+    state,
   }
 }

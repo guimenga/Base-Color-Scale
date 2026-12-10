@@ -162,3 +162,58 @@ button.sideItemOn:hover {
   margin: 12px 8px;
   color: var(--bcs-text-secondary);
 }
+
+/* Variables changed in Figma (SPEC 14b) */
+.drift {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--bcs-border);
+  background: var(--bcs-bg-secondary);
+}
+
+.driftHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.driftTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.drift p {
+  margin: 0;
+}
+
+.driftList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.driftRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.driftName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driftValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}

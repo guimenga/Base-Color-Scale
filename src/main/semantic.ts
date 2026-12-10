@@ -158,7 +158,7 @@ export async function writeSemantic(p: SemanticPayload): Promise<OperationResult
   }
 
   const system: SystemIds = { variableIds, baseIds }
-  saveDocumentState(applySystemIds(applyVariableIds(p.state, prim.ids), system))
+  saveDocumentState(applySystemIds(applyVariableIds(p.state, prim.ids, {}, prim.values), system))
   figma.commitUndo()
 
   const primCount = prim.created + prim.updated + baseWritten
@@ -166,5 +166,5 @@ export async function writeSemantic(p: SemanticPayload): Promise<OperationResult
   let message = `${names}: ${created > 0 ? `created ${created}` : ''}${created > 0 && updated > 0 ? ', ' : ''}${updated > 0 ? `updated ${updated}` : ''}${created + updated === 0 ? 'nothing to write' : ''}`
   if (primCount > 0) message += ` · ${prim.collection.name}: ${primCount} written`
   if (skipped > 0 || prim.skipped > 0) message += ` · skipped ${skipped + prim.skipped}`
-  return { action: 'semantic', ok: true, message, created, updated, skipped: skipped + prim.skipped, warnings, ids: prim.ids, system }
+  return { action: 'semantic', ok: true, message, created, updated, skipped: skipped + prim.skipped, warnings, ids: prim.ids, values: prim.values, system }
 }

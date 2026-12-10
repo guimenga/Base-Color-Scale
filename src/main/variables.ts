@@ -6,7 +6,7 @@
 import { rgbToHex, toFigmaColor, webCodeSyntax } from '../engine/colorEngine'
 import { applyVariableIds } from '../lib/variables'
 import type { OperationResult } from '../types/events'
-import type { DeleteVariablesPayload, FileVariableValue, PrimitivesPayload, RemovedStepMap, VariableIdMap, VariablesInfo } from '../types/variables'
+import type { DeleteVariablesPayload, FileVariableValue, PrimitivesPayload, RemovedStepMap, VariableIdMap, VariableValueMap, VariablesInfo } from '../types/variables'
 import { saveDocumentState } from './state'
 
 export function isAlias(v: VariableValue): v is VariableAlias {
@@ -57,6 +57,8 @@ function countText(created: number, updated: number, skipped: number): string {
 export interface PrimitivesOutcome {
   collection: VariableCollection
   ids: VariableIdMap
+  /** Hex now in each variable the plugin wrote or matched. */
+  values: VariableValueMap
   created: number
   updated: number
   skipped: number
@@ -81,6 +83,11 @@ export async function writePrimitivesCore(p: PrimitivesPayload): Promise<Primiti
   const byId = new Map(inCollection.map((v) => [v.id, v]))
 
   const ids: VariableIdMap = {}
+  const values: VariableValueMap = {}
+  const record = (item: PrimitivesPayload['items'][number], id: string): void => {
+    ids[item.scaleId] = { ...ids[item.scaleId], [item.step]: id }
+    values[item.scaleId] = { ...values[item.scaleId], [item.step]: rgbToHex(item.rgb) }
+  }
   const warnings: string[] = []
   let created = 0
   let updated = 0
@@ -102,7 +109,7 @@ export async function writePrimitivesCore(p: PrimitivesPayload): Promise<Primiti
         }
       }
       if (!item.write && v) {
-        ids[item.scaleId] = { ...ids[item.scaleId], [item.step]: v.id }
+        record(item, v.id)
         continue
       }
       if (!v) {
@@ -117,23 +124,23 @@ export async function writePrimitivesCore(p: PrimitivesPayload): Promise<Primiti
       v.scopes = []
       v.hiddenFromPublishing = p.hideFromPublishing
       if (p.codeSyntax) v.setVariableCodeSyntax('WEB', webCodeSyntax(item.name))
-      ids[item.scaleId] = { ...ids[item.scaleId], [item.step]: v.id }
+      record(item, v.id)
     } catch (err) {
       skipped++
       warnings.push(`${item.name}: ${err instanceof Error ? err.message : String(err)}`)
     }
   }
 
-  return { collection, ids, created, updated, skipped, warnings }
+  return { collection, ids, values, created, updated, skipped, warnings }
 }
 
 export async function writePrimitives(p: PrimitivesPayload): Promise<OperationResult> {
   const out = await writePrimitivesCore(p)
   if ('error' in out) return { action: 'primitives', ok: false, message: out.error }
-  const { ids, created, updated, skipped, warnings } = out
-  saveDocumentState(applyVariableIds(p.state, ids))
+  const { ids, values, created, updated, skipped, warnings } = out
+  saveDocumentState(applyVariableIds(p.state, ids, {}, values))
   figma.commitUndo()
-  return { action: 'primitives', ok: true, message: countText(created, updated, skipped), created, updated, skipped, warnings, ids }
+  return { action: 'primitives', ok: true, message: countText(created, updated, skipped), created, updated, skipped, warnings, ids, values }
 }
 
 export async function deleteVariables(p: DeleteVariablesPayload): Promise<OperationResult> {

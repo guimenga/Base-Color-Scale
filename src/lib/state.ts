@@ -30,7 +30,7 @@ export function defaultState(): PluginState {
     activeView: { kind: 'new' },
     system: null,
     output: structuredCloneSafe(DEFAULT_OUTPUT),
-    ui: { previewTab: 'in-use', previewMode: 'light', apca: false, pickerMode: 'hsv' },
+    ui: { previewTab: 'in-use', previewMode: 'light', apca: false, pickerMode: 'hsv', pickerLevel: 'aa' },
   }
 }
 
@@ -135,6 +135,11 @@ function readScale(v: unknown): ScaleConfig | null {
     for (const [k, id] of Object.entries(v.variableIds)) if (isStr(id)) ids[k] = id
     scale.variableIds = ids
   }
+  if (isObj(v.variableValues)) {
+    const values: Record<string, string> = {}
+    for (const [k, hex] of Object.entries(v.variableValues)) if (isStr(hex) && /^#[0-9A-F]{6}$/.test(hex)) values[k] = hex
+    scale.variableValues = values
+  }
   return scale
 }
 
@@ -201,6 +206,7 @@ export function migrateState(raw: string): PluginState | null {
     if (oneOf(ui.previewMode, ['light', 'dark'] as const)) state.ui.previewMode = ui.previewMode
     if (isBool(ui.apca)) state.ui.apca = ui.apca
     if (oneOf(ui.pickerMode, ['hsv', 'oklch'] as const)) state.ui.pickerMode = ui.pickerMode
+    if (oneOf(ui.pickerLevel, ['aa', 'aaa'] as const)) state.ui.pickerLevel = ui.pickerLevel
   }
   // Roles are kept by name; unknown ones are dropped and missing ones restored.
   state.system = migrateSystem(data.system)

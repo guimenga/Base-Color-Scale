@@ -1,14 +1,16 @@
-import { IconButton, IconLoopSmall24 } from '@create-figma-plugin/ui'
+import { Button, IconButton, IconLoopSmall24 } from '@create-figma-plugin/ui'
 import { emit } from '@create-figma-plugin/utilities'
 import { h } from 'preact'
 import { useState } from 'preact/hooks'
 
 import { bareHex, type BadgeTone } from '../../lib/format'
-import type { ReadVariablesHandler } from '../../types/events'
+import { driftPayload, type DriftRow } from '../../lib/variables'
+import type { ReadVariablesHandler, WritePrimitivesHandler } from '../../types/events'
 import type { PlanRow, VariableStatus, VariablesPlan } from '../../types/variables'
 import { Badge } from '../components/RatioBadge'
 import { cx } from '../util'
-import { useVariablesModel } from '../variablesModel'
+import { useStore } from '../store'
+import { pendingWrite, useDrift, useVariablesModel } from '../variablesModel'
 import styles from './variables.css'
 
 const STATUS: Record<VariableStatus, { text: string; tone: BadgeTone }> = {
@@ -49,9 +51,65 @@ function headerNote(plan: VariablesPlan, loaded: boolean): string {
   return parts.length > 0 && (c.new > 0 || c.update > 0 || c.alias + c.type > 0) ? `Preview · ${parts.join(', ')}` : 'Up to date'
 }
 
+const SHOWN_DRIFT = 5
+
+/** Variables changed in Figma since the plugin wrote them, with a rewrite action (SPEC 14b). */
+function DriftNotice({ rows }: { rows: DriftRow[] }) {
+  const { state, dispatch } = useStore()
+  const { target } = useDrift()
+  const n = rows.length
+  const plural = n === 1 ? 'variable' : 'variables'
+  const rewrite = (): void => {
+    if (!target || state.local.busy) return
+    pendingWrite.state = state.doc
+    dispatch({ type: 'LOCAL', patch: { busy: true } })
+    emit<WritePrimitivesHandler>('WRITE_PRIMITIVES', driftPayload(rows, target, state.doc.output.variables, state.doc))
+  }
+  return (
+    <div class={styles.drift} role="region" aria-labelledby="drift-title">
+      <div class={styles.driftHead}>
+        <p id="drift-title" class={styles.driftTitle}>
+          {n} {plural} changed in Figma
+        </p>
+        <Button secondary onClick={rewrite} disabled={state.local.busy || !target}>
+          Rewrite {n} {plural}
+        </Button>
+      </div>
+      <p class={styles.muted}>Their values no longer match what the plugin wrote. Rewriting sets them to the plugin's values again.</p>
+      <ul class={styles.driftList}>
+        {rows.slice(0, SHOWN_DRIFT).map((r) => (
+          <li key={r.variableId} class={styles.driftRow}>
+            <span class={styles.driftName} title={r.name}>
+              {labelOf(r.name)}
+            </span>
+            <span class={styles.driftValue}>
+              <span class={styles.swatch} style={{ background: r.recorded }} aria-hidden="true" />
+              <span>
+                <span class="bcs-visually-hidden">written </span>
+                {bareHex(r.recorded)}
+              </span>
+            </span>
+            <span aria-hidden="true">→</span>
+            <span class={styles.driftValue}>
+              {r.current ? <span class={styles.swatch} style={{ background: r.current }} aria-hidden="true" /> : null}
+              <span>
+                <span class="bcs-visually-hidden">now </span>
+                {r.current ? bareHex(r.current) : 'an alias'}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {n > SHOWN_DRIFT ? <p class={styles.muted}>and {n - SHOWN_DRIFT} more</p> : null}
+    </div>
+  )
+}
+
 /** R6: a mock of Figma's local variables panel with the status of every variable to write. */
 export function VariablesPreview() {
   const { plan, loaded, target } = useVariablesModel()
+  const drift = useDrift()
+  const changed = new Set(drift.rows.map((r) => r.variableId))
   const [group, setGroup] = useState<string | null>(null)
 
   const groups = new Map<string, PlanRow[]>()
@@ -69,6 +127,7 @@ export function VariablesPreview() {
           <IconLoopSmall24 />
         </IconButton>
       </header>
+      {drift.rows.length > 0 ? <DriftNotice rows={drift.rows} /> : null}
       <div class={styles.body}>
         <nav class={styles.side} aria-label="Collections and groups">
           <h3 class={styles.sideTitle}>Collections</h3>
@@ -123,9 +182,15 @@ export function VariablesPreview() {
                     </td>
                     <td class={styles.hex}>{bareHex(r.hex)}</td>
                     <td class={styles.status}>
-                      <Badge tone={STATUS[r.status].tone} title={statusTitle(r)}>
-                        {STATUS[r.status].text}
-                      </Badge>
+                      {r.variableId && changed.has(r.variableId) ? (
+                        <Badge tone="large" title="Changed in Figma since the plugin wrote it">
+                          Changed in Figma
+                        </Badge>
+                      ) : (
+                        <Badge tone={STATUS[r.status].tone} title={statusTitle(r)}>
+                          {STATUS[r.status].text}
+                        </Badge>
+                      )}
                       {r.reason ? <span class={styles.muted}>{r.reason === 'alias' ? 'alias' : 'not a color'}</span> : null}
                       {r.status === 'update' ? <span class="bcs-visually-hidden">: {r.changes.join(', ')}</span> : null}
                     </td>

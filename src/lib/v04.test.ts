@@ -5,6 +5,7 @@ import type { ScaleConfig } from '../types/state'
 import type { FileVariable, VariablesInfo } from '../types/variables'
 import { findImportGroups, fitGroup, fitNote, importScale } from './import'
 import { addAllScales, fingerprint, palettePayload, stalePalettes } from './palette'
+import { resizeNames, setStepCount } from './scaleEdits'
 import { addScales, duplicateScale, newScaleConfig } from './scales'
 import { defaultState, migrateState } from './state'
 import { driftPayload, planVariables, primitivesPayload, variableDrift } from './variables'
@@ -173,5 +174,35 @@ describe('palettes on the canvas (SPEC 14d B–D)', () => {
     expect(stalePalettes(after, onPage, prefs, null).map((s) => s.id)).toEqual(['a'])
     // A copy that is current doesn't hide an older copy of the same scale.
     expect(stalePalettes(scales, [...onPage, { scaleId: 'a', fingerprint: 'deadbeef' }], prefs, null).map((s) => s.id)).toEqual(['a'])
+  })
+})
+
+describe('imported scales keep their step names (SPEC 14d)', () => {
+  it('adds midpoints in the widest gap and drops the most crowded interior name', () => {
+    expect(resizeNames(names11, 12)).toEqual(['50', '100', '150', '200', '300', '400', '500', '600', '700', '800', '900', '950'])
+    expect(resizeNames(names11, 13).slice(0, 5)).toEqual(['50', '100', '150', '200', '250'])
+    expect(resizeNames(names11, 10)).toEqual(['50', '200', '300', '400', '500', '600', '700', '800', '900', '950'])
+    expect(resizeNames(['1', '2', '3'], 4)).toEqual(['1', '2', '3', '4'])
+    expect(resizeNames(['light', 'base', 'dark'], 4)).toEqual(['light', 'base', 'dark', 'step-4'])
+    expect(resizeNames(['light', 'mid', 'base', 'dark'], 3)).toEqual(['light', 'mid', 'dark'])
+  })
+
+  it('a step added to an imported scale keeps every link and plans one new variable in its collection', () => {
+    const info = fileInfo()
+    const g = findImportGroups(info, defaultState()).find((x) => x.group === 'palette/blue')
+    if (!g) throw new Error('group')
+    const scale = setStepCount(importScale(g, 'imp', [], fitGroup(g)), 12)
+    const result = gen(scale)
+    expect(result.steps.map((s) => s.name)).toContain('150')
+    expect(result.steps.map((s) => s.name).filter((n) => names11.includes(n))).toEqual(names11)
+    const plan = planVariables([{ config: scale, result }], defaultState().output.variables, info, null)
+    const created = plan.rows.filter((r) => r.status === 'new')
+    expect(created.map((r) => r.name)).toEqual(['palette/blue/150'])
+    expect(created[0].collectionId).toBe('T')
+  })
+
+  it('other scales still fall back to a preset', () => {
+    const plain = newScaleConfig('a', 'brand', '#FE6B1B', null, [])
+    expect(setStepCount(plain, 12).params.naming).toBe('50-950')
   })
 })

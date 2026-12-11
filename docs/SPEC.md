@@ -487,6 +487,7 @@ Status: **built, in review** (Dec 11, 2026). Built without mocks (decided). The 
 - Fitting keeps every color **exact**: where the generated step differs from the file at all, the step gets an override (shown as "N steps set by hand"), not only past ΔE 0.5. That keeps "nothing written until you edit" true.
 - The out-of-date mark is text on the Output row ("· 2 out of date") rather than a dot, so it's readable without color. The footer shows "2 palettes out of date" with **Update palettes**.
 - "Update palettes" rebuilds every copy of a stale palette on the page. Palettes made before v0.4 have no fingerprint and are never flagged.
+- Changing an imported scale's step count keeps its names (decided Dec 11, 2026): new steps take the midpoint of the widest numeric gap (or "step-N"), and removing drops the most crowded interior name. Other scales still fall back to a preset.
 - The subtitle reads "from {collection}" only; the group path is in the import row's tooltip.
 - The Add scales tabs are now "Suggested", "Harmony", "Color", "Variables" (shorter, so four fit at the minimum width).
 

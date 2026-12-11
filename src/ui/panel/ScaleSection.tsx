@@ -81,6 +81,10 @@ export function ScaleSection() {
     )
   }
 
+  const stepsNote = config.importedFrom
+    ? 'Changing the number of steps clears edited and locked steps. Step names from the file are kept.'
+    : 'Changing the number of steps clears edited and locked steps.'
+
   const select = (i: number): void => dispatch({ type: 'SELECT_STEP', index: i })
 
   return (
@@ -95,10 +99,10 @@ export function ScaleSection() {
             role="group"
             aria-labelledby="steps-label"
             aria-describedby="steps-note"
-            title="Changing the number of steps clears edited and locked steps"
+            title={stepsNote}
           >
             <span id="steps-note" class="bcs-visually-hidden">
-              Changing the number of steps clears edited and locked steps.
+              {stepsNote}
             </span>
             <IconButton
               aria-label="Fewer steps"

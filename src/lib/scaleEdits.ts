@@ -12,6 +12,7 @@ import {
   type ScaleParams,
   type ScaleResult,
   type StepOverride,
+  stepNames,
 } from '../engine/colorEngine'
 import type { ScaleConfig } from '../types/state'
 
@@ -189,10 +190,64 @@ export function setStepCount(scale: ScaleConfig, steps: number): ScaleConfig {
   const n = Math.round(clamp(steps, STEP_LIMITS.min, STEP_LIMITS.max))
   if (n === scale.params.steps) return scale
   const p = scale.params
-  const naming: ScaleParams['naming'] = Array.isArray(p.naming) ? '100s' : p.naming
+  // Imported scales keep the names of their variables (SPEC 14d); others fall back to a preset.
+  const naming: ScaleParams['naming'] = scale.importedFrom
+    ? resizeNames(stepNames(p.steps, p.naming), n)
+    : Array.isArray(p.naming)
+      ? '100s'
+      : p.naming
   const pinStep = p.pinStep === 'auto' || p.pinStep < n ? p.pinStep : 'auto'
   const next: ScaleParams = setOverrides({ ...p, steps: n, naming, pinStep }, undefined)
   return { ...scale, params: next, lockedSteps: [] }
+}
+
+const numeric = (x: string): boolean => /^\d+$/.test(x)
+
+/**
+ * Keeps step names while the count changes (imported scales, SPEC 14d).
+ * Adding: numeric names get the midpoint of the widest gap (50, 100 → 75), else a name past the end; others get "step-N".
+ * Removing: the interior name with the closest neighbors goes; the lightest and darkest names stay.
+ */
+export function resizeNames(names: string[], n: number): string[] {
+  const out = [...names]
+  while (out.length < n) {
+    const add = nextName(out)
+    out.splice(add.at, 0, add.name)
+  }
+  while (out.length > n) {
+    let drop = out.length - 2
+    if (out.every(numeric)) {
+      let best = Infinity
+      for (let i = 1; i < out.length - 1; i++) {
+        const span = Number(out[i + 1]) - Number(out[i - 1])
+        if (span < best) {
+          best = span
+          drop = i
+        }
+      }
+    }
+    out.splice(Math.max(1, drop), 1)
+  }
+  return out
+}
+
+function nextName(names: string[]): { at: number; name: string } {
+  const taken = new Set(names)
+  if (names.every(numeric) && names.length > 1) {
+    const v = names.map(Number)
+    const gaps = v.slice(1).map((x, i) => ({ i: i + 1, gap: x - v[i] })).sort((a, b) => b.gap - a.gap || a.i - b.i)
+    for (const g of gaps) {
+      const mid = String(Math.round((v[g.i - 1] + v[g.i]) / 2))
+      if (Math.abs(g.gap) >= 2 && !taken.has(mid)) return { at: g.i, name: mid }
+    }
+    const last = v[v.length - 1]
+    let next = last + Math.max(1, Math.abs(last - v[v.length - 2]))
+    while (taken.has(String(next))) next++
+    return { at: names.length, name: String(next) }
+  }
+  let k = names.length + 1
+  while (taken.has(`step-${k}`)) k++
+  return { at: names.length, name: `step-${k}` }
 }
 
 export function setNaming(scale: ScaleConfig, naming: ScaleParams['naming']): ScaleConfig {

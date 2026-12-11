@@ -377,3 +377,25 @@
   color: var(--success-fg);
   font-weight: 500;
 }
+
+/* Custom roles (v0.3) */
+.customCard {
+  margin: 0 12px 12px;
+}
+
+.customStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.customText {
+  font-weight: 600;
+}
+
+.customLine {
+  padding: 2px 8px;
+  border: 1.5px solid;
+  border-radius: 4px;
+}

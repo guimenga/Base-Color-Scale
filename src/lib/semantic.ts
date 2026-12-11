@@ -2,7 +2,7 @@
 import { variableName, webCodeSyntax, type ColorRef, type RGB, type ScaleResult } from '../engine/colorEngine'
 import type { PluginState, ScaleConfig, VariablePrefs } from '../types/state'
 import type { AliasTarget, BaseItem, FileCollection, SemanticItem, SemanticPayload, SystemIds, VariablesInfo, VariablesPlan } from '../types/variables'
-import { defaultSystem, semanticCodeSyntax, semanticVars, SLOTS, usedBase, type SystemModel } from './system'
+import { customRole, defaultSystem, semanticCodeSyntax, semanticVars, SLOTS, usedBase, type SystemModel } from './system'
 import { findCollection, planVariables, primitivesPayload } from './variables'
 
 export const SEMANTIC_NAME = 'Semantic'
@@ -106,7 +106,7 @@ export function planSemantic(
 
   const rows: SemanticRow[] = []
   for (const role of model.roles) {
-    for (const sv of semanticVars(role.spec)) {
+    for (const sv of semanticVars(role.spec, customRole(doc.system, role.spec.name)?.kind === 'text')) {
       const light = targetOf(role.light[sv.part].ref, model)
       const dark = targetOf(role.dark[sv.part].ref, model)
       if (!light || !dark) continue

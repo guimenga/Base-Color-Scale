@@ -7,6 +7,7 @@ import type { ScaleConfig } from '../../types/state'
 import { RailItem } from '../components/RailItem'
 import { AddScales } from '../menus/AddScales'
 import { ScaleMenu } from '../menus/ScaleMenu'
+import { inArea } from '../../lib/areas'
 import { resolveSlots } from '../../lib/system'
 import { activeScale, useStore } from '../store'
 import { SystemIcon } from '../system/SystemPanel'
@@ -32,26 +33,29 @@ function ScaleRailItem({ scale, selected, changed, onMenu }: { scale: ScaleConfi
 export function Rail() {
   const { state, dispatch } = useStore()
   const view = state.doc.activeView
-  const scales = state.doc.scales
+  const playground = state.doc.ui.area === 'playground'
+  const scales = inArea(state.doc, state.doc.ui.area)
   const drift = useDrift()
   const changed = new Set(drift.rows.map((r) => r.scaleId))
   const [menu, setMenu] = useState<{ scaleId: string; at: { x: number; y: number }; from: HTMLElement | null } | null>(null)
   const addRef = useRef<HTMLButtonElement>(null)
   const adding = state.local.addScales
-  const template = activeScale(state.doc) ?? scales[0] ?? null
+  // Suggestions (R4) are for Library; Playground's + is always the new-scale form.
+  const template = playground ? null : (activeScale(state.doc) ?? scales[0] ?? null)
   const setAdding = (open: boolean): void => dispatch({ type: 'LOCAL', patch: { addScales: open ? { only: null } : null } })
+  const addLabel = template ? 'Add scales' : playground ? 'New Playground scale' : 'New scale'
 
   const onAdd = (): void => {
     // With no scale yet, + is the R1 new-scale form; afterwards it opens Add scales (R4).
     if (!template) {
-      dispatch({ type: 'SET_VIEW', view: { kind: 'new' } })
+      dispatch({ type: 'NEW_SCALE' })
       return
     }
     setAdding(adding === null)
   }
 
   return (
-    <nav class={styles.rail} aria-label="Scales">
+    <nav class={styles.rail} aria-label={playground ? 'Playground scales' : 'Library scales'}>
       <ul class={styles.list}>
         {scales.map((s) => (
           <li key={s.id}>
@@ -68,8 +72,8 @@ export function Rail() {
             ref={addRef}
             type="button"
             class={cx(styles.add, (view.kind === 'new' || adding !== null) && styles.addSelected)}
-            aria-label={template ? 'Add scales' : 'New scale'}
-            title={template ? 'Add scales' : 'New scale'}
+            aria-label={addLabel}
+            title={addLabel}
             aria-haspopup={template ? 'dialog' : undefined}
             aria-expanded={template ? adding !== null : undefined}
             onClick={onAdd}
@@ -78,6 +82,7 @@ export function Rail() {
           </button>
         </li>
       </ul>
+      {playground ? null : (
       <button
         type="button"
         class={cx(styles.system, view.kind === 'system' && styles.systemSelected)}
@@ -92,6 +97,7 @@ export function Rail() {
         <SystemIcon />
         <span>System</span>
       </button>
+      )}
       {menu ? (
         <ScaleMenu
           scaleId={menu.scaleId}

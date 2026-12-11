@@ -1,0 +1,141 @@
+.wrap {
+  position: relative;
+  display: flex;
+  margin-left: auto;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 4px 0 2px;
+  border: 1px solid var(--bcs-border);
+  border-radius: var(--bcs-radius);
+  background: transparent;
+  color: var(--bcs-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pill svg {
+  fill: currentColor;
+}
+
+.pill:hover {
+  background: var(--bcs-bg-secondary);
+}
+
+.pillOn,
+.pillOn:hover {
+  border-color: var(--bcs-indicator);
+  background: var(--bcs-brand-bg);
+  color: var(--bcs-brand-text);
+  font-weight: 500;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-bg);
+  box-shadow: var(--bcs-popover-shadow);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -6px -4px 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label,
+.group {
+  color: var(--bcs-text-secondary);
+}
+
+.group {
+  margin: 4px 0 2px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.options {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--bcs-radius);
+  background: transparent;
+  color: var(--bcs-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--bcs-bg-secondary);
+}
+
+.optionOn,
+.optionOn:hover {
+  background: var(--bcs-brand-bg);
+  color: var(--bcs-brand-text);
+  font-weight: 600;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag {
+  color: var(--bcs-text-secondary);
+  font-weight: 400;
+}
+
+.optionOn .tag {
+  color: inherit;
+}
+
+.note {
+  margin: 0;
+  color: var(--bcs-text-secondary);
+}
+
+.buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}

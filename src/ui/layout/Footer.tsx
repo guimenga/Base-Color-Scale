@@ -4,6 +4,7 @@ import { h } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 
 import { generateScale, parseColor } from '../../engine/colorEngine'
+import { areaOf, inArea } from '../../lib/areas'
 import { validateScaleName } from '../../lib/names'
 import { palettePayload } from '../../lib/palette'
 import { newId } from '../../lib/state'
@@ -78,7 +79,7 @@ export function Footer() {
     const doc = state.doc
     const active = activeScale(doc)
     if (!active || busy) return
-    const configs = doc.output.canvas.scope === 'all' ? doc.scales : [active]
+    const configs = doc.output.canvas.scope === 'all' ? inArea(doc, areaOf(active)) : [active]
     const payload = palettePayload(
       configs.map((config) => ({ config, result: generateScale(config.params) })),
       doc.output.canvas,
@@ -110,6 +111,24 @@ export function Footer() {
 
   const outputOpen = state.local.sections.output && state.local.selectedStep === null
   const paletteLabel = busy ? 'Adding palette…' : 'Add palette to file'
+  const active = activeScale(state.doc)
+  const playground = active !== null && areaOf(active) === 'playground'
+
+  // Playground (SPEC 14c): canvas only, and moving the scale to Library.
+  if (playground && active) {
+    return (
+      <footer class={outputOpen ? styles.footer : `${styles.footer} ${styles.footerTwo}`}>
+        <Button secondary={!outputOpen} fullWidth disabled={busy} onClick={addPalette}>
+          {paletteLabel}
+        </Button>
+        {outputOpen ? null : (
+          <Button fullWidth disabled={busy} onClick={() => dispatch({ type: 'MOVE_TO_LIBRARY', id: active.id })}>
+            Move to Library
+          </Button>
+        )}
+      </footer>
+    )
+  }
 
   // R6: with Output › Variables open, writing the variables is the main action.
   if (outputOpen && state.local.outputTab === 'variables') {

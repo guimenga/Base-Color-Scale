@@ -3,10 +3,11 @@ import { useContext } from 'preact/hooks'
 
 import { parseColor, type ScaleParams } from '../engine/colorEngine'
 import { createScaleConfig, defaultParams, defaultState } from '../lib/state'
+import { copyToPlayground, moveToLibrary, newScaleName, setArea } from '../lib/areas'
 import { addScales, deleteScale, duplicateScale, moveScale } from '../lib/scales'
 import { applySystemIds } from '../lib/semantic'
 import { applyVariableIds } from '../lib/variables'
-import type { ActiveView, CanvasPrefs, InputFormat, PluginState, PreviewTab, ScaleConfig, UiPrefs, VariablePrefs } from '../types/state'
+import type { ActiveView, CanvasPrefs, InputFormat, PluginState, PreviewTab, ScaleArea, ScaleConfig, Slot, UiPrefs, VariablePrefs } from '../types/state'
 import type { RemovedStepMap, SystemIds, VariableIdMap, VariableValueMap, VariablesInfo } from '../types/variables'
 
 export const DEFAULT_SOURCE = '#FE6B1B'
@@ -51,6 +52,10 @@ export interface LocalState {
   modeLimit: boolean
   /** Add scales popover is open; `only` pre-checks these suggestions (missing system scales). */
   addScales: null | { only: string[] | null }
+  /** "Preview as…" in the UI tab: a scale shown in a slot of the sample app only (SPEC 14c). */
+  previewAs: null | { slot: Slot; scaleId: string }
+  /** The "Add role" form is open in the Custom group. */
+  addingRole: boolean
 }
 
 export interface AppState {
@@ -71,7 +76,11 @@ export type Action =
   | { type: 'TOGGLE_SECTION'; id: SectionId; open?: boolean }
   | { type: 'SET_CANVAS'; patch: Partial<Omit<CanvasPrefs, 'labels'>>; labels?: Partial<CanvasPrefs['labels']> }
   | { type: 'SET_UI'; patch: Partial<Omit<UiPrefs, 'previewTab'>> }
-  | { type: 'LOCAL'; patch: Partial<Pick<LocalState, 'contrastMode' | 'customBg' | 'outputTab' | 'replaceExisting' | 'busy' | 'deleting' | 'selectedRole' | 'modeLimit' | 'addScales'>> }
+  | { type: 'LOCAL'; patch: Partial<Pick<LocalState, 'contrastMode' | 'customBg' | 'outputTab' | 'replaceExisting' | 'busy' | 'deleting' | 'selectedRole' | 'modeLimit' | 'addScales' | 'previewAs' | 'addingRole'>> }
+  | { type: 'SET_AREA'; area: ScaleArea }
+  | { type: 'NEW_SCALE' }
+  | { type: 'MOVE_TO_LIBRARY'; id: string }
+  | { type: 'COPY_TO_PLAYGROUND'; id: string; newId: string }
   | { type: 'SET_VARIABLES'; patch: Partial<VariablePrefs> }
   | { type: 'VARIABLES_INFO'; info: VariablesInfo }
   | { type: 'APPLY_VARIABLE_IDS'; ids: VariableIdMap; removed: RemovedStepMap; values?: VariableValueMap; system?: SystemIds }
@@ -101,6 +110,8 @@ export function initialAppState(): AppState {
       selectedRole: null,
       modeLimit: false,
       addScales: null,
+      previewAs: null,
+      addingRole: false,
     },
   }
 }
@@ -134,13 +145,17 @@ export function reducer(state: AppState, action: Action): AppState {
       const d = state.draft
       if (!d.inputValid || parseColor(d.source) === null) return state
       const scale = createScaleConfig({ id: action.id, name: d.name, inputFormat: d.inputFormat, params: draftParams(d) })
+      // Playground scales never write variables, so they are not checked for them.
+      const playground = state.doc.ui.area === 'playground'
+      if (playground) scale.area = 'playground'
+      const ids = state.doc.output.variables.scaleIds
       return {
         ...state,
         doc: {
           ...state.doc,
           scales: [...state.doc.scales, scale],
           activeView: { kind: 'scale', scaleId: action.id },
-          output: { ...state.doc.output, variables: { ...state.doc.output.variables, scaleIds: [...state.doc.output.variables.scaleIds, action.id] } },
+          output: { ...state.doc.output, variables: { ...state.doc.output.variables, scaleIds: playground ? ids : [...ids, action.id] } },
         },
         local: { ...state.local, selectedStep: null, sections: { source: false, scale: true, output: false } },
       }
@@ -185,6 +200,17 @@ export function reducer(state: AppState, action: Action): AppState {
       const keep = state.doc.activeView.kind === 'system'
       return { ...state, doc: keep ? { ...doc, activeView: state.doc.activeView } : doc, local: { ...state.local, selectedStep: null } }
     }
+    case 'SET_AREA': {
+      const doc = setArea(state.doc, action.area)
+      if (doc === state.doc) return state
+      return withView(state, doc)
+    }
+    case 'NEW_SCALE':
+      return withView(state, { ...state.doc, activeView: { kind: 'new' } })
+    case 'MOVE_TO_LIBRARY':
+      return withView(state, moveToLibrary(state.doc, action.id))
+    case 'COPY_TO_PLAYGROUND':
+      return withView(state, copyToPlayground(state.doc, action.id, action.newId))
     case 'DUPLICATE_SCALE':
       return { ...state, doc: duplicateScale(state.doc, action.id, action.newId), local: { ...state.local, selectedStep: null } }
     case 'MOVE_SCALE':
@@ -192,12 +218,31 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'DELETE_SCALE': {
       const doc = deleteScale(state.doc, action.id)
       const toNew = doc.activeView.kind === 'new'
+      if (toNew) return withView({ ...state, local: { ...state.local, deleting: null } }, doc)
       return {
         ...state,
         doc,
         local: { ...state.local, deleting: null, selectedStep: null, sections: toNew ? { source: true, scale: true, output: false } : state.local.sections },
       }
     }
+  }
+}
+
+/** After the view changed area: clear selections; the new-scale form gets a free default name. */
+function withView(state: AppState, doc: PluginState): AppState {
+  const isNew = doc.activeView.kind === 'new'
+  return {
+    ...state,
+    doc,
+    draft: isNew ? { ...state.draft, name: newScaleName(doc, doc.ui.area), inputValid: true } : state.draft,
+    local: {
+      ...state.local,
+      selectedStep: null,
+      selectedRole: null,
+      addingRole: false,
+      addScales: null,
+      sections: isNew ? { source: true, scale: true, output: false } : state.local.sections,
+    },
   }
 }
 

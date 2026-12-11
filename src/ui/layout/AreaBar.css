@@ -1,0 +1,67 @@
+.bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px 0 8px;
+  border-bottom: 1px solid var(--bcs-border);
+  background: var(--bcs-bg);
+}
+
+.switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-bg-secondary);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--bcs-radius);
+  background: transparent;
+  color: var(--bcs-text-secondary);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.option:hover:not(.optionOn) {
+  color: var(--bcs-text);
+}
+
+.optionOn {
+  background: var(--bcs-bg);
+  color: var(--bcs-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.count {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+}
+
+.countOn {
+  background: var(--bcs-brand-bg);
+  color: var(--bcs-brand-text);
+}
+
+.hint {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--bcs-text-secondary);
+}

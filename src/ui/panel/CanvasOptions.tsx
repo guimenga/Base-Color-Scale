@@ -1,6 +1,7 @@
 import { Checkbox, Dropdown, SegmentedControl } from '@create-figma-plugin/ui'
 import { h } from 'preact'
 
+import { inArea } from '../../lib/areas'
 import type { CanvasPrefs } from '../../types/state'
 import { useScaleModel } from '../model'
 import { useStore } from '../store'
@@ -53,7 +54,7 @@ export function CanvasOptions() {
             aria-labelledby="scope-label"
             options={[
               { value: 'selected', text: `${name} · selected` },
-              { value: 'all', text: `All scales (${state.doc.scales.length})` },
+              { value: 'all', text: `All ${state.doc.ui.area === 'playground' ? 'Playground' : 'Library'} scales (${inArea(state.doc, state.doc.ui.area).length})` },
             ]}
             value={canvas.scope}
             onValueChange={(v: string) => dispatch({ type: 'SET_CANVAS', patch: { scope: v === 'all' ? 'all' : 'selected' } })}

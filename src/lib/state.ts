@@ -4,6 +4,7 @@
  */
 import { DEFAULT_SCALE_PARAMS, parseColor, type ScaleParams, type StepOverride } from '../engine/colorEngine'
 import type { InputFormat, OutputPrefs, PluginState, PreviewTab, ScaleConfig } from '../types/state'
+import { firstView } from './areas'
 import { migrateSystem } from './system'
 
 export const STATE_VERSION = 1
@@ -30,7 +31,7 @@ export function defaultState(): PluginState {
     activeView: { kind: 'new' },
     system: null,
     output: structuredCloneSafe(DEFAULT_OUTPUT),
-    ui: { previewTab: 'in-use', previewMode: 'light', apca: false, pickerMode: 'hsv', pickerLevel: 'aa' },
+    ui: { previewTab: 'in-use', previewMode: 'light', apca: false, pickerMode: 'hsv', pickerLevel: 'aa', area: 'library' },
   }
 }
 
@@ -140,6 +141,7 @@ function readScale(v: unknown): ScaleConfig | null {
     for (const [k, hex] of Object.entries(v.variableValues)) if (isStr(hex) && /^#[0-9A-F]{6}$/.test(hex)) values[k] = hex
     scale.variableValues = values
   }
+  if (v.area === 'playground') scale.area = 'playground'
   return scale
 }
 
@@ -189,18 +191,23 @@ export function migrateState(raw: string): PluginState | null {
   const state = defaultState()
   state.scales = scales
   state.output = readOutput(data.output)
-  // Scales checked for variables: unknown ids are dropped; none checked (or never set) means all.
-  const checked = state.output.variables.scaleIds.filter((id) => scales.some((s) => s.id === id))
-  state.output.variables.scaleIds = checked.length > 0 ? checked : scales.map((s) => s.id)
+  // Scales checked for variables (Library only): unknown ids are dropped; none checked (or never set) means all.
+  const library = scales.filter((s) => s.area !== 'playground')
+  const checked = state.output.variables.scaleIds.filter((id) => library.some((s) => s.id === id))
+  state.output.variables.scaleIds = checked.length > 0 ? checked : library.map((s) => s.id)
+  const ui = data.ui
+  const area = isObj(ui) && ui.area === 'playground' ? 'playground' : 'library'
   const view = data.activeView
-  if (isObj(view) && view.kind === 'scale' && isStr(view.scaleId) && scales.some((s) => s.id === view.scaleId)) {
-    state.activeView = { kind: 'scale', scaleId: view.scaleId }
-  } else if (isObj(view) && view.kind === 'system' && scales.length > 0) {
+  const viewScale = isObj(view) && view.kind === 'scale' && isStr(view.scaleId) ? scales.find((s) => s.id === view.scaleId) : undefined
+  if (viewScale) {
+    state.activeView = { kind: 'scale', scaleId: viewScale.id }
+    state.ui.area = viewScale.area ?? 'library'
+  } else if (isObj(view) && view.kind === 'system' && library.length > 0) {
     state.activeView = { kind: 'system' }
   } else {
-    state.activeView = scales.length > 0 ? { kind: 'scale', scaleId: scales[0].id } : { kind: 'new' }
+    state.ui.area = area
+    state.activeView = firstView(state, area)
   }
-  const ui = data.ui
   if (isObj(ui)) {
     if (oneOf(ui.previewTab, PREVIEW_TABS)) state.ui.previewTab = ui.previewTab
     if (oneOf(ui.previewMode, ['light', 'dark'] as const)) state.ui.previewMode = ui.previewMode

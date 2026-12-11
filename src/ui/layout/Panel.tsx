@@ -1,14 +1,15 @@
-import { IconButton, IconMore24 } from '@create-figma-plugin/ui'
+import { IconButton, IconInfo16, IconMore24 } from '@create-figma-plugin/ui'
 import { h } from 'preact'
 import { useRef, useState } from 'preact/hooks'
 
+import { areaOf } from '../../lib/areas'
 import { ScaleMenu } from '../menus/ScaleMenu'
 import { useScaleModel } from '../model'
 import { OutputSection } from '../panel/OutputSection'
 import { ScaleSection } from '../panel/ScaleSection'
 import { SourceSection } from '../panel/SourceSection'
 import { StepInspector } from '../panel/StepInspector'
-import { useStore } from '../store'
+import { activeScale, useStore } from '../store'
 import { SystemBody, SystemHeader } from '../system/SystemPanel'
 import { SystemFooter } from '../system/SystemFooter'
 import { Footer } from './Footer'
@@ -26,6 +27,7 @@ function ScaleHeader() {
         <h1 class={styles.headerTitle}>{model.name}</h1>
         <p class={styles.headerSub}>
           {model.result.source.hex} · {pinned && pinned.pinned ? `pinned at ${pinned.name}` : 'hue only'}
+          {model.config && areaOf(model.config) === 'playground' ? ' · Playground' : ''}
         </p>
       </div>
       {model.config ? (
@@ -62,6 +64,8 @@ export function Panel() {
   const { state } = useStore()
   const isNew = state.doc.activeView.kind === 'new'
   const inspecting = !isNew && state.local.selectedStep !== null
+  const active = activeScale(state.doc)
+  const playground = active !== null && areaOf(active) === 'playground'
   if (state.doc.activeView.kind === 'system') {
     return (
       <aside class={styles.panel} aria-label="Semantic system">
@@ -77,7 +81,7 @@ export function Panel() {
     <aside class={styles.panel} aria-label={isNew ? 'New scale' : 'Scale settings'}>
       {isNew ? (
         <header class={styles.header}>
-          <h1 class={styles.headerTitle}>New scale</h1>
+          <h1 class={styles.headerTitle}>{state.doc.ui.area === 'playground' ? 'New Playground scale' : 'New scale'}</h1>
         </header>
       ) : (
         <ScaleHeader />
@@ -90,6 +94,12 @@ export function Panel() {
         )}
         <ScaleSection />
         {inspecting ? null : <OutputSection />}
+        {!inspecting && playground ? (
+          <p class={styles.areaNote}>
+            <IconInfo16 />
+            <span>Playground scale: not in variables. Move it to Library to add it to variables.</span>
+          </p>
+        ) : null}
       </div>
       <Footer />
     </aside>

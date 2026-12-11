@@ -8,6 +8,9 @@ export type PickerMode = 'hsv' | 'oklch'
 /** The level the picker's contrast lines show: AA 4.5:1 or AAA 7:1. */
 export type PickerLevel = 'aa' | 'aaa'
 
+/** Library scales are tied to this file's variables; Playground scales never write variables (v0.3). */
+export type ScaleArea = 'library' | 'playground'
+
 export type ActiveView = { kind: 'scale'; scaleId: string } | { kind: 'system' } | { kind: 'new' }
 
 export interface ScaleConfig {
@@ -23,10 +26,22 @@ export interface ScaleConfig {
   variableIds?: Record<string, string>
   /** Step name → hex last written to its variable, to tell edits made in Figma apart. */
   variableValues?: Record<string, string>
+  /** Missing means Library (scales from before v0.3). */
+  area?: ScaleArea
 }
 
 /** The scales the roles are built from (SPEC §13). */
 export type Slot = 'brand' | 'neutral' | 'success' | 'warning' | 'critical'
+
+/** A custom role (v0.3): a pair like brand, or a single color used as text or as a line. */
+export type CustomRoleKind = 'pair' | 'text' | 'line'
+
+export interface CustomRole {
+  name: string
+  kind: CustomRoleKind
+  /** The Library scale it starts from. */
+  scaleId: string
+}
 
 export interface SystemConfig {
   roles: RoleSpec[]
@@ -38,6 +53,8 @@ export interface SystemConfig {
   variableIds?: Record<string, string>
   /** The white and black primitives, created in the neutral group when a role uses them. */
   baseIds?: { white?: string; black?: string }
+  /** Custom roles, in order; their RoleSpecs are in `roles` (group 'custom'). */
+  custom?: CustomRole[]
 }
 
 export interface CanvasPrefs {
@@ -65,6 +82,8 @@ export interface UiPrefs {
   apca: boolean
   pickerMode: PickerMode
   pickerLevel: PickerLevel
+  /** The area shown in the rail. */
+  area: ScaleArea
 }
 
 export interface PluginState {

@@ -306,3 +306,58 @@
 .editorButton {
   flex: 1;
 }
+
+/* Custom roles (v0.3) */
+.formRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.formRow > .editorLabel {
+  flex: 0 0 52px;
+}
+
+.formRow > .editorTitle {
+  flex: 0 0 40px;
+}
+
+.formSteps {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--bcs-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addRole {
+  margin: 4px 0 0 2px;
+}
+
+.skipped {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 29px;
+  padding: 2px 8px;
+  color: var(--bcs-text-secondary);
+}
+
+.skipped > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.formHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.formVars {
+  overflow: hidden;
+  color: var(--bcs-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

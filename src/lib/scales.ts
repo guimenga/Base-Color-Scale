@@ -1,6 +1,7 @@
 /** Pure helpers for the list of scales: add, duplicate, move, delete (SPEC §9, R4). */
 import { oklchToRgb, rgbToHex, suggestScales, type OKLCH, type ScaleSuggestion } from '../engine/colorEngine'
 import type { PluginState, ScaleConfig } from '../types/state'
+import { areaOf } from './areas'
 import { uniqueName } from './names'
 import { createScaleConfig, defaultParams } from './state'
 
@@ -46,35 +47,44 @@ export function duplicateScale(doc: PluginState, id: string, newId: string): Plu
     name: uniqueName(src.name, doc.scales.map((s) => s.name)),
   }
   delete copy.variableIds
+  delete copy.variableValues
   const scales = [...doc.scales.slice(0, i + 1), copy, ...doc.scales.slice(i + 1)]
-  return addToVariables({ ...doc, scales, activeView: { kind: 'scale', scaleId: newId } }, newId)
+  const next: PluginState = { ...doc, scales, activeView: { kind: 'scale', scaleId: newId } }
+  // Playground copies never write variables.
+  return areaOf(src) === 'library' ? addToVariables(next, newId) : next
 }
 
 function addToVariables(doc: PluginState, id: string): PluginState {
   return { ...doc, output: { ...doc.output, variables: { ...doc.output.variables, scaleIds: [...doc.output.variables.scaleIds, id] } } }
 }
 
-/** Moves a scale up (−1) or down (+1) in the rail. */
+/** Moves a scale up (−1) or down (+1) in the rail, past the next scale of the same area. */
 export function moveScale(doc: PluginState, id: string, delta: -1 | 1): PluginState {
   const i = doc.scales.findIndex((s) => s.id === id)
-  const j = i + delta
-  if (i < 0 || j < 0 || j >= doc.scales.length) return doc
+  if (i < 0) return doc
+  const area = areaOf(doc.scales[i])
+  let j = i + delta
+  while (j >= 0 && j < doc.scales.length && areaOf(doc.scales[j]) !== area) j += delta
+  if (j < 0 || j >= doc.scales.length) return doc
   const scales = [...doc.scales]
   ;[scales[i], scales[j]] = [scales[j], scales[i]]
   return { ...doc, scales }
 }
 
-/** Removes a scale. If it was active, the next one (or the previous) becomes active; with none left, the new-scale view. */
+/** Removes a scale. If it was active, the next one of its area (or the previous) becomes active; with none left, the new-scale view. */
 export function deleteScale(doc: PluginState, id: string): PluginState {
-  const i = doc.scales.findIndex((s) => s.id === id)
-  if (i < 0) return doc
+  const gone = doc.scales.find((s) => s.id === id)
+  if (!gone) return doc
   const scales = doc.scales.filter((s) => s.id !== id)
+  const area = areaOf(gone)
   let activeView = doc.activeView
   if (activeView.kind === 'scale' && activeView.scaleId === id) {
-    const next = scales[i] ?? scales[i - 1]
+    const same = doc.scales.filter((s) => areaOf(s) === area)
+    const k = same.findIndex((s) => s.id === id)
+    const next = same[k + 1] ?? same[k - 1]
     activeView = next ? { kind: 'scale', scaleId: next.id } : { kind: 'new' }
   }
-  if (activeView.kind === 'system' && scales.length === 0) activeView = { kind: 'new' }
+  if (activeView.kind === 'system' && !scales.some((s) => areaOf(s) === 'library')) activeView = { kind: 'new' }
   return {
     ...doc,
     scales,

@@ -2,14 +2,16 @@ import { IconMoonSmall24, IconSunSmall24 } from '@create-figma-plugin/ui'
 import { h } from 'preact'
 import { useRef } from 'preact/hooks'
 
+import { areaOf } from '../../lib/areas'
 import type { PreviewTab } from '../../types/state'
 import { ContrastPreview } from '../preview/Contrast'
 import { CurvesPreview } from '../preview/Curves'
 import { InUse } from '../preview/InUse'
 import { NewScalePreview } from '../preview/NewScalePreview'
+import { PreviewAs } from '../preview/PreviewAs'
 import { SampleApp } from '../preview/SampleApp'
 import { VariablesPreview } from '../preview/Variables'
-import { useStore } from '../store'
+import { activeScale, useStore } from '../store'
 import { cx } from '../util'
 import styles from './Preview.css'
 
@@ -28,7 +30,10 @@ export function Preview() {
   const { state, dispatch } = useStore()
   const isNew = state.doc.activeView.kind === 'new'
   const isSystem = state.doc.activeView.kind === 'system'
-  const enabled = (t: PreviewTab): boolean => (isNew ? t === 'in-use' : isSystem ? t === 'ui' : SCALE_TABS.includes(t))
+  const active = activeScale(state.doc)
+  const playground = active !== null && areaOf(active) === 'playground'
+  const enabled = (t: PreviewTab): boolean =>
+    isNew ? t === 'in-use' : isSystem ? t === 'ui' : SCALE_TABS.includes(t) && !(playground && t === 'variables')
   const tab: PreviewTab = enabled(state.doc.ui.previewTab) ? state.doc.ui.previewTab : isSystem ? 'ui' : 'in-use'
   // Dark mode applies to the UI tab (role colors have a Dark value; scales do not).
   const darkOn = tab === 'ui'
@@ -66,7 +71,7 @@ export function Preview() {
                 aria-controls="preview-panel"
                 aria-disabled={!on}
                 tabIndex={tab === t.id ? 0 : -1}
-                title={on ? undefined : isSystem ? 'Pick a scale in the rail for this view' : 'Create the scale first'}
+                title={on ? undefined : isSystem ? 'Pick a scale in the rail for this view' : playground ? 'Playground scales don’t write variables' : 'Create the scale first'}
                 onClick={() => on && dispatch({ type: 'SET_TAB', tab: t.id })}
               >
                 {t.label}
@@ -74,6 +79,7 @@ export function Preview() {
             )
           })}
         </div>
+        {tab === 'ui' && !isNew ? <PreviewAs /> : null}
         <div class={styles.modes} role="group" aria-label="Preview mode">
           <button type="button" class={cx(styles.mode, mode === 'light' && styles.modeActive)} aria-pressed={mode === 'light'} aria-label="Light preview" title="Light preview" onClick={() => setMode('light')}>
             <IconSunSmall24 />

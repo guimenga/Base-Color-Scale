@@ -10,7 +10,8 @@ import {
   type ScaleResult,
   type ScaleStep,
 } from '../engine/colorEngine'
-import type { PluginState, ScaleConfig, Slot, SystemConfig } from '../types/state'
+import type { CustomRole, CustomRoleKind, PluginState, ScaleConfig, Slot, SystemConfig } from '../types/state'
+import { libraryScales } from './areas'
 
 export const SLOTS: Slot[] = ['brand', 'neutral', 'success', 'warning', 'critical']
 
@@ -46,15 +47,17 @@ function cloneRoles(roles: RoleSpec[]): RoleSpec[] {
  */
 export function resolveSlots(doc: PluginState): Record<Slot, ScaleConfig | null> {
   const picked = doc.system?.slots ?? {}
+  // Roles are built from Library scales only (SPEC 14c).
+  const scales = libraryScales(doc)
   const out = {} as Record<Slot, ScaleConfig | null>
   for (const slot of SLOTS) {
     const id = picked[slot]
-    const byId = id ? doc.scales.find((s) => s.id === id) : undefined
-    out[slot] = byId ?? SLOT_NAMES[slot].map((n) => doc.scales.find((s) => s.name === n)).find((s) => s !== undefined) ?? null
+    const byId = id ? scales.find((s) => s.id === id) : undefined
+    out[slot] = byId ?? SLOT_NAMES[slot].map((n) => scales.find((s) => s.name === n)).find((s) => s !== undefined) ?? null
   }
   if (!out.brand) {
     const used = new Set(SLOTS.map((s) => out[s]?.id).filter(Boolean))
-    out.brand = doc.scales.find((s) => !used.has(s.id)) ?? null
+    out.brand = scales.find((s) => !used.has(s.id)) ?? null
   }
   return out
 }
@@ -84,15 +87,25 @@ export interface SystemModel {
   /** The scale behind a ref key (slot or scaleKey). */
   scaleFor: (key: string) => ScaleConfig | null
   roles: ResolvedRole[]
+  /** Custom roles left out because their scale is gone or in Playground. */
+  skipped: string[]
 }
 
-export function systemModel(doc: PluginState, generate: (c: ScaleConfig) => ScaleResult): SystemModel {
+/** "Preview as…": show another scale (Library or Playground) in a slot, in the sample app only. */
+export interface SlotOverride {
+  slot: Slot
+  scale: ScaleConfig
+}
+
+export function systemModel(doc: PluginState, generate: (c: ScaleConfig) => ScaleResult, override?: SlotOverride | null): SystemModel {
   const slots = resolveSlots(doc)
+  if (override) slots[override.slot] = override.scale
   const missing = missingSlots(slots)
   const steps: Record<string, ScaleStep[]> = {}
   const labels: Record<string, string> = {}
   const byKey = new Map<string, ScaleConfig>()
-  for (const c of doc.scales) {
+  const library = libraryScales(doc)
+  for (const c of override && !library.includes(override.scale) ? [...library, override.scale] : library) {
     steps[scaleKey(c.id)] = generate(c).steps
     labels[scaleKey(c.id)] = c.name
     byKey.set(scaleKey(c.id), c)
@@ -104,20 +117,118 @@ export function systemModel(doc: PluginState, generate: (c: ScaleConfig) => Scal
     labels[slot] = c.name
     byKey.set(slot, c)
   }
-  // A hand-picked step on a scale that was deleted falls back to the default role.
+  const custom = doc.system?.custom ?? []
+  const skipped = custom.filter((c) => !library.some((s) => s.id === c.scaleId)).map((c) => c.name)
+  // A hand-picked step on a scale that was deleted falls back to the role's starting steps.
   const known = (ref: ColorRef): boolean => ref === 'white' || ref === 'black' || ref.scale in steps
   const roles =
     missing.length === 0
       ? resolveRoles(
           steps,
-          effectiveRoles(doc.system).map((r) => {
-            const ok = [r.light.surface, r.light.ink, r.dark.surface, r.dark.ink].every(known)
-            return ok ? r : (DEFAULT_ROLES.find((d) => d.name === r.name) ?? r)
-          }),
+          effectiveRoles(doc.system)
+            .filter((r) => !skipped.includes(r.name))
+            .map((r) => {
+              const ok = [r.light.surface, r.light.ink, r.dark.surface, r.dark.ink].every(known)
+              return ok ? r : (startingSpec(doc.system, r.name) ?? r)
+            }),
           labels,
         )
       : []
-  return { slots, missing, steps, scaleFor: (key) => byKey.get(key) ?? null, roles }
+  return { slots, missing, steps, scaleFor: (key) => byKey.get(key) ?? null, roles, skipped }
+}
+
+// --- Custom roles (SPEC 14c) --------------------------------------------------------------
+
+export const CUSTOM_KIND_LABELS: Record<CustomRoleKind, string> = { pair: 'Pair', text: 'Text color', line: 'Line color' }
+
+const T = (scale: string, step: number): ColorRef => ({ scale, step })
+
+/** The starting steps and auto-pick of a custom role (11-step template, remapped like the built-in roles). */
+export function customRoleSpec(role: CustomRole): RoleSpec {
+  const k = scaleKey(role.scaleId)
+  const base = { name: role.name, group: 'custom' as const }
+  if (role.kind === 'pair') {
+    return {
+      ...base,
+      kind: 'pair',
+      minRatio: 4.5,
+      light: { surface: T(k, 6), ink: T(k, 0), adjust: { part: 'surface', direction: 1 } },
+      dark: { surface: T(k, 4), ink: T(k, 10), adjust: { part: 'surface', direction: -1 } },
+    }
+  }
+  if (role.kind === 'text') {
+    return {
+      ...base,
+      kind: 'pair',
+      minRatio: 4.5,
+      light: { surface: T('neutral', 0), ink: T(k, 6), adjust: { part: 'ink', direction: 1 } },
+      dark: { surface: T('neutral', 10), ink: T(k, 4), adjust: { part: 'ink', direction: -1 } },
+    }
+  }
+  return {
+    ...base,
+    kind: 'line',
+    minRatio: 3,
+    light: { surface: T('neutral', 0), ink: T(k, 5), adjust: { part: 'ink', direction: 1 } },
+    dark: { surface: T('neutral', 10), ink: T(k, 4), adjust: { part: 'ink', direction: -1 } },
+  }
+}
+
+/** A role's starting spec: the default for built-in roles, the template for custom ones. */
+export function startingSpec(system: SystemConfig | null, name: string): RoleSpec | null {
+  const def = DEFAULT_ROLES.find((r) => r.name === name)
+  if (def) return cloneRoles([def])[0]
+  const c = system?.custom?.find((x) => x.name === name)
+  return c ? customRoleSpec(c) : null
+}
+
+export function customRole(system: SystemConfig | null, name: string): CustomRole | null {
+  return system?.custom?.find((c) => c.name === name) ?? null
+}
+
+/** Every semantic variable name the roles create now. */
+function takenVarNames(system: SystemConfig | null): string[] {
+  const sys = system ?? defaultSystem()
+  return sys.roles.flatMap((r) => semanticVars(r, customRole(sys, r.name)?.kind === 'text').map((v) => v.name))
+}
+
+export type RoleNameError = 'empty' | 'format' | 'taken'
+
+/** A new role's name: a slug that is no role yet and whose variable names are free. */
+export function validateRoleName(name: string, kind: CustomRoleKind, system: SystemConfig | null): RoleNameError | null {
+  if (name.length === 0) return 'empty'
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) return 'format'
+  const sys = system ?? defaultSystem()
+  if (sys.roles.some((r) => r.name === name)) return 'taken'
+  const taken = takenVarNames(sys)
+  const mine = semanticVars(customRoleSpec({ name, kind, scaleId: '' }), kind === 'text').map((v) => v.name)
+  return mine.some((n) => taken.includes(n)) ? 'taken' : null
+}
+
+export function roleNameMessage(error: RoleNameError): string {
+  switch (error) {
+    case 'empty':
+      return 'Give the role a name'
+    case 'format':
+      return 'Use lowercase letters, numbers and single hyphens'
+    case 'taken':
+      return 'Another role already uses this name or its variables'
+  }
+}
+
+export function addCustomRole(doc: PluginState, role: CustomRole): PluginState {
+  return withSystem(doc, (sys) => ({ ...sys, roles: [...sys.roles, customRoleSpec(role)], custom: [...(sys.custom ?? []), role] }))
+}
+
+/** Removes a custom role from the plugin. Its variables stay in the file. */
+export function removeCustomRole(doc: PluginState, name: string): PluginState {
+  if (DEFAULT_ROLES.some((r) => r.name === name)) return doc
+  return withSystem(doc, (sys) => ({
+    ...sys,
+    roles: sys.roles.filter((r) => r.name !== name),
+    custom: (sys.custom ?? []).filter((c) => c.name !== name),
+    editedRoles: sys.editedRoles.filter((n) => n !== name),
+  }))
 }
 
 // --- Role edits (R8) -------------------------------------------------------------------
@@ -151,7 +262,7 @@ export function editRole(doc: PluginState, resolved: ResolvedRole, mode: 'light'
 /** Auto-pick from the colors shown now, with the role's default direction. */
 export function autoPickRole(doc: PluginState, resolved: ResolvedRole): PluginState {
   const name = resolved.spec.name
-  const def = DEFAULT_ROLES.find((r) => r.name === name)
+  const def = startingSpec(doc.system, name)
   return withSystem(doc, (sys) => ({
     ...sys,
     roles: sys.roles.map((r) => {
@@ -166,20 +277,20 @@ export function autoPickRole(doc: PluginState, resolved: ResolvedRole): PluginSt
   }))
 }
 
-/** Back to the default steps and auto-pick. */
+/** Back to the default (or starting) steps and auto-pick. */
 export function resetRole(doc: PluginState, name: string): PluginState {
-  const def = DEFAULT_ROLES.find((r) => r.name === name)
+  const def = startingSpec(doc.system, name)
   if (!def) return doc
   return withSystem(doc, (sys) => ({
     ...sys,
-    roles: sys.roles.map((r) => (r.name === name ? cloneRoles([def])[0] : r)),
+    roles: sys.roles.map((r) => (r.name === name ? def : r)),
     editedRoles: sys.editedRoles.filter((n) => n !== name),
   }))
 }
 
-/** "Reset all": default roles; slots and written variable ids are kept. */
+/** "Reset all": default roles and custom roles at their starting steps; slots and written variable ids are kept. */
 export function resetAllRoles(doc: PluginState): PluginState {
-  return withSystem(doc, (sys) => ({ ...sys, roles: cloneRoles(DEFAULT_ROLES), editedRoles: [] }))
+  return withSystem(doc, (sys) => ({ ...sys, roles: [...cloneRoles(DEFAULT_ROLES), ...(sys.custom ?? []).map(customRoleSpec)], editedRoles: [] }))
 }
 
 export function setSlot(doc: PluginState, slot: Slot, scaleId: string): PluginState {
@@ -192,9 +303,18 @@ export function migrateSystem(raw: unknown): SystemConfig | null {
   const r = raw as Partial<SystemConfig>
   if (!Array.isArray(r.roles) || !Array.isArray(r.editedRoles)) return null
   const stored = new Map(r.roles.filter((x): x is RoleSpec => typeof x === 'object' && x !== null && typeof x.name === 'string').map((x) => [x.name, x]))
-  const roles = DEFAULT_ROLES.map((d) => stored.get(d.name) ?? cloneRoles([d])[0])
-  const editedRoles = r.editedRoles.filter((n): n is string => typeof n === 'string' && stored.has(n) && DEFAULT_ROLES.some((d) => d.name === n))
+  const custom = readCustom(r.custom)
+  const roles = [
+    ...DEFAULT_ROLES.map((d) => stored.get(d.name) ?? cloneRoles([d])[0]),
+    ...custom.map((c) => {
+      const spec = stored.get(c.name)
+      return spec && isRoleSpec(spec) ? { ...spec, group: 'custom' as const } : customRoleSpec(c)
+    }),
+  ]
+  const known = (n: string): boolean => DEFAULT_ROLES.some((d) => d.name === n) || custom.some((c) => c.name === n)
+  const editedRoles = r.editedRoles.filter((n): n is string => typeof n === 'string' && stored.has(n) && known(n))
   const out: SystemConfig = { roles: cloneRoles(roles), editedRoles }
+  if (custom.length > 0) out.custom = custom
   if (typeof r.slots === 'object' && r.slots !== null) {
     const slots: Partial<Record<Slot, string>> = {}
     for (const s of SLOTS) {
@@ -215,6 +335,28 @@ export function migrateSystem(raw: unknown): SystemConfig | null {
   return out
 }
 
+const isRef = (v: unknown): v is ColorRef =>
+  v === 'white' || v === 'black' || (typeof v === 'object' && v !== null && typeof (v as { scale?: unknown }).scale === 'string' && Number.isInteger((v as { step?: unknown }).step))
+
+function isRoleSpec(v: RoleSpec): boolean {
+  const modeOk = (m: unknown): boolean => typeof m === 'object' && m !== null && isRef((m as ModeRule).surface) && isRef((m as ModeRule).ink)
+  return (v.kind === 'pair' || v.kind === 'line') && typeof v.minRatio === 'number' && modeOk(v.light) && modeOk(v.dark)
+}
+
+function readCustom(raw: unknown): CustomRole[] {
+  if (!Array.isArray(raw)) return []
+  const out: CustomRole[] = []
+  for (const c of raw) {
+    if (typeof c !== 'object' || c === null) continue
+    const { name, kind, scaleId } = c as Record<string, unknown>
+    if (typeof name !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) || typeof scaleId !== 'string') continue
+    if (kind !== 'pair' && kind !== 'text' && kind !== 'line') continue
+    if (DEFAULT_ROLES.some((d) => d.name === name) || out.some((o) => o.name === name)) continue
+    out.push({ name, kind, scaleId })
+  }
+  return out
+}
+
 // --- Semantic variables (SPEC §13) ------------------------------------------------------
 
 export type SemanticScope = 'FRAME_FILL' | 'SHAPE_FILL' | 'TEXT_FILL' | 'STROKE_COLOR' | 'EFFECT_COLOR'
@@ -227,9 +369,10 @@ export interface SemanticVar {
   scopes: SemanticScope[]
 }
 
-/** The variables one role creates. */
-export function semanticVars(spec: RoleSpec): SemanticVar[] {
+/** The variables one role creates. `textOnly`: a custom text color, which makes only `color/{name}` for text. */
+export function semanticVars(spec: RoleSpec, textOnly = false): SemanticVar[] {
   const n = spec.name
+  if (textOnly) return [{ name: `color/${n}`, role: n, part: 'ink', scopes: ['TEXT_FILL', 'SHAPE_FILL'] }]
   if (spec.kind === 'line') {
     const scopes: SemanticScope[] = n === 'ring' ? ['STROKE_COLOR', 'EFFECT_COLOR'] : ['STROKE_COLOR']
     return [{ name: `color/${n}`, role: n, part: 'ink', scopes }]

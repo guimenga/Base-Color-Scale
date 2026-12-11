@@ -5,6 +5,7 @@ import { useEffect, useMemo, useReducer, useRef } from 'preact/hooks'
 
 import type { OperationResultHandler, ReadVariablesHandler, ResizeHandler, VariablesInfoHandler, SaveStateHandler, SelectionChangedHandler, StateLoadedHandler, UiReadyHandler } from '../types/events'
 import styles from './App.css'
+import { AreaBar } from './layout/AreaBar'
 import { Panel } from './layout/Panel'
 import { DeleteScaleDialog } from './menus/DeleteScaleDialog'
 import { Preview } from './layout/Preview'
@@ -90,11 +91,14 @@ export function App() {
 
   return (
     <StoreContext.Provider value={store}>
-      <div class={styles.app}>
-        <Rail />
-        <Panel />
-        <Preview />
-        <DeleteScaleDialog />
+      <div class={styles.shell}>
+        <AreaBar />
+        <div class={styles.app}>
+          <Rail />
+          <Panel />
+          <Preview />
+          <DeleteScaleDialog />
+        </div>
       </div>
     </StoreContext.Provider>
   )

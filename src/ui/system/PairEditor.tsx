@@ -2,7 +2,7 @@ import { Button, Dropdown, type DropdownOption } from '@create-figma-plugin/ui'
 import { h } from 'preact'
 
 import { formatRatio, type ColorRef, type ResolvedRole } from '../../engine/colorEngine'
-import { autoPickNote, autoPickRole, editRole, resetRole, scaleKey, type SystemModel } from '../../lib/system'
+import { autoPickNote, autoPickRole, customRole, editRole, removeCustomRole, resetRole, scaleKey, type SystemModel } from '../../lib/system'
 import { useStore } from '../store'
 import { ModeBadge, Sparkle } from './RoleBits'
 import styles from './system.css'
@@ -42,6 +42,7 @@ function normalize(ref: ColorRef, model: SystemModel): ColorRef {
 export function PairEditor({ role, model }: { role: ResolvedRole; model: SystemModel }) {
   const { state, dispatch } = useStore()
   const edited = state.doc.system?.editedRoles.includes(role.spec.name) ?? false
+  const custom = customRole(state.doc.system, role.spec.name)
   const isLine = role.spec.kind === 'line'
   const target = isLine ? '3:1' : `AA (${role.spec.minRatio}:1)`
 
@@ -105,11 +106,25 @@ export function PairEditor({ role, model }: { role: ResolvedRole; model: SystemM
             Auto-pick
           </Button>
         </span>
-        <span class={styles.editorButton} title="Back to the default steps">
+        <span class={styles.editorButton} title={custom ? 'Back to the starting steps' : 'Back to the default steps'}>
           <Button secondary fullWidth onClick={() => dispatch({ type: 'UPDATE_DOC', update: (doc) => resetRole(doc, role.spec.name) })}>
             Reset
           </Button>
         </span>
+        {custom ? (
+          <span class={styles.editorButton} title="Remove from the system. Its variables stay in the file.">
+            <Button
+              secondary
+              fullWidth
+              onClick={() => {
+                dispatch({ type: 'UPDATE_DOC', update: (doc) => removeCustomRole(doc, role.spec.name) })
+                dispatch({ type: 'LOCAL', patch: { selectedRole: null } })
+              }}
+            >
+              Remove role
+            </Button>
+          </span>
+        ) : null}
       </div>
     </div>
   )

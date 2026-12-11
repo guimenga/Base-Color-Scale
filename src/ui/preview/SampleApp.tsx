@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 
 import type { ResolvedRole } from '../../engine/colorEngine'
 import { useStore } from '../store'
-import { useSystem } from '../systemModel'
+import { useSampleSystem } from '../systemModel'
 import { cx } from '../util'
 import styles from './sampleApp.css'
 
@@ -45,7 +45,7 @@ function Avatar({ initials }: { initials: string }) {
 /** R7: a small app drawn only with role colors. With a role selected (R8), its uses get a dashed outline. */
 export function SampleApp() {
   const { state } = useStore()
-  const sys = useSystem()
+  const sys = useSampleSystem()
   const mode: Mode = state.doc.ui.previewMode
   const role = state.local.selectedRole
   const ref = useRef<HTMLDivElement>(null)
@@ -78,6 +78,7 @@ export function SampleApp() {
   const pick = [3, 5, 4, 7, 6, 2, 5, 6].map((i) => brand[Math.round((i * (brand.length - 1)) / 10)]?.hex ?? '')
   const vars = roleVars(sys.roles, mode, pick)
   const heights = [40, 62, 52, 80, 70, 96, 64, 88]
+  const custom = sys.roles.filter((r) => r.spec.group === 'custom')
 
   return (
     <div class={styles.wrap}>
@@ -232,6 +233,38 @@ export function SampleApp() {
             </div>
           </div>
         </div>
+        {custom.length > 0 ? (
+          <div class={cx(styles.card, styles.customCard)} {...uses('card', 'border')}>
+            <p class={styles.cardLabel} {...uses('muted')}>
+              Custom roles
+            </p>
+            <div class={styles.customStrip}>
+              {custom.map((r) => {
+                const m = r[mode]
+                const kind = state.doc.system?.custom?.find((c) => c.name === r.spec.name)?.kind ?? 'pair'
+                if (kind === 'line') {
+                  return (
+                    <span key={r.spec.name} class={styles.customLine} style={{ borderColor: m.ink.hex }} {...uses(r.spec.name)}>
+                      {r.spec.name}
+                    </span>
+                  )
+                }
+                if (kind === 'text') {
+                  return (
+                    <span key={r.spec.name} class={styles.customText} style={{ color: m.ink.hex }} {...uses(r.spec.name)}>
+                      {r.spec.name}
+                    </span>
+                  )
+                }
+                return (
+                  <span key={r.spec.name} class={styles.chip} style={{ background: m.surface.hex, color: m.ink.hex }} {...uses(r.spec.name)}>
+                    {r.spec.name}
+                  </span>
+                )
+              })}
+            </div>
+          </div>
+        ) : null}
         <div class={styles.toast} {...uses('success')}>
           <svg width="12" height="12" viewBox="0 0 10 10" aria-hidden="true">
             <path d="M2 5.2 4.2 7.4 8.2 2.8" fill="none" stroke="currentColor" stroke-width="1.5" />

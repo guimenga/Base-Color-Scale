@@ -3,12 +3,15 @@ import { h } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 
 import type { ResolvedRole, RoleSpec } from '../../engine/colorEngine'
-import { resetAllRoles, setSlot, SLOT_LABELS, SLOTS } from '../../lib/system'
+import { libraryScales } from '../../lib/areas'
+import { removeCustomRole, resetAllRoles, setSlot, SLOT_LABELS, SLOTS } from '../../lib/system'
+import { formatRatio1 } from '../../lib/format'
 import { Menu } from '../components/Menu'
 import { Section } from '../components/Section'
 import { useStore } from '../store'
 import { useSystem, type SystemView } from '../systemModel'
 import { cx } from '../util'
+import { AddRoleForm } from './AddRoleForm'
 import { PairEditor } from './PairEditor'
 import { levelText, ModeBadge, RatioText, RoleChip, Sparkle } from './RoleBits'
 import styles from './system.css'
@@ -18,6 +21,7 @@ const GROUPS: { id: RoleSpec['group']; label: string }[] = [
   { id: 'brand', label: 'Brand' },
   { id: 'status', label: 'Status' },
   { id: 'lines', label: 'Lines · 3:1 for controls' },
+  { id: 'custom', label: 'Custom' },
 ]
 
 export function SystemIcon() {
@@ -29,7 +33,8 @@ export function SystemIcon() {
 }
 
 function SystemHeader() {
-  const { dispatch } = useStore()
+  const { state, dispatch } = useStore()
+  const count = state.doc.system ? state.doc.system.roles.length : 12
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const ref = useRef<HTMLSpanElement>(null)
   return (
@@ -39,7 +44,7 @@ function SystemHeader() {
       </span>
       <div class={styles.headerText}>
         <h1 class={styles.headerTitle}>Semantic system</h1>
-        <p class={styles.headerSub}>12 roles · Light + Dark · aliases primitives</p>
+        <p class={styles.headerSub}>{count} roles · Light + Dark · aliases primitives</p>
       </div>
       <span ref={ref} class={styles.headerMore}>
         <IconButton
@@ -81,7 +86,7 @@ function SystemHeader() {
 /** Which scale plays brand, neutral, success, warning and critical. */
 function SlotsSection({ sys, open, onToggle }: { sys: SystemView; open: boolean; onToggle: () => void }) {
   const { state, dispatch } = useStore()
-  const options = state.doc.scales.map((s) => ({ value: s.id, text: s.name }))
+  const options = libraryScales(state.doc).map((s) => ({ value: s.id, text: s.name }))
   const summary = sys.missing.length > 0 ? `${sys.missing.length} missing` : SLOTS.map((s) => sys.slots[s]?.name).join(' · ')
   return (
     <Section id="slots" title="Scales" summary={summary} open={open} onToggle={onToggle}>
@@ -121,7 +126,7 @@ function MissingNotice({ sys }: { sys: SystemView }) {
 
 function RoleRow({ role, selected, onSelect }: { role: ResolvedRole; selected: boolean; onSelect: () => void }) {
   const adjusted = role.light.adjusted !== null || role.dark.adjusted !== null
-  const label = `${role.spec.name}: light ${role.light.ratio.toFixed(1)} ${levelText(role, role.light)}, dark ${role.dark.ratio.toFixed(1)} ${levelText(role, role.dark)}${adjusted ? ', adjusted by auto-pick' : ''}`
+  const label = `${role.spec.name}: light ${formatRatio1(role.light.ratio)} ${levelText(role, role.light)}, dark ${formatRatio1(role.dark.ratio)} ${levelText(role, role.dark)}${adjusted ? ', adjusted by auto-pick' : ''}`
   return (
     <button
       type="button"
@@ -151,6 +156,12 @@ function RolesList({ sys }: { sys: SystemView }) {
   const selected = state.local.selectedRole
   const selectedGroup = sys.roles.find((r) => r.spec.name === selected)?.spec.group ?? null
   const [closed, setClosed] = useState<Record<string, boolean>>({})
+  const adding = state.local.addingRole
+  const addRef = useRef<HTMLDivElement>(null)
+  const doneAdding = (added: string | null): void => {
+    dispatch({ type: 'LOCAL', patch: { addingRole: false, ...(added ? { selectedRole: added } : {}) } })
+    if (!added) window.setTimeout(() => addRef.current?.querySelector('button')?.focus(), 0)
+  }
   return (
     <div class={styles.roles}>
       <div class={styles.columns} aria-hidden="true">
@@ -160,8 +171,11 @@ function RolesList({ sys }: { sys: SystemView }) {
       </div>
       {GROUPS.map((g) => {
         const roles = sys.roles.filter((r) => r.spec.group === g.id)
-        // With a role open, the other groups fold away (R8).
-        const open = selectedGroup ? selectedGroup === g.id : !closed[g.id]
+        const isCustom = g.id === 'custom'
+        // With a role open (or the Add role form), the other groups fold away (R8).
+        const focusGroup = adding ? 'custom' : selectedGroup
+        const open = focusGroup ? focusGroup === g.id : !closed[g.id]
+        const count = roles.length + (isCustom ? sys.skipped.length : 0)
         return (
           <section key={g.id} class={styles.group} aria-labelledby={`group-${g.id}`}>
             <h2 class={styles.groupHeading}>
@@ -171,7 +185,7 @@ function RolesList({ sys }: { sys: SystemView }) {
                 class={styles.groupButton}
                 aria-expanded={open}
                 onClick={() => {
-                  if (selectedGroup && selectedGroup !== g.id) dispatch({ type: 'LOCAL', patch: { selectedRole: null } })
+                  if (focusGroup && focusGroup !== g.id) dispatch({ type: 'LOCAL', patch: { selectedRole: null, addingRole: false } })
                   else setClosed({ ...closed, [g.id]: open })
                 }}
               >
@@ -179,7 +193,7 @@ function RolesList({ sys }: { sys: SystemView }) {
                   {open ? <IconChevronDown16 /> : <IconChevronRight16 />}
                 </span>
                 <span class={styles.groupLabel}>{g.label}</span>
-                {open ? null : <span class={styles.groupCount}>{roles.length} roles</span>}
+                {open ? null : <span class={styles.groupCount}>{count === 1 ? '1 role' : `${count} roles`}</span>}
               </button>
             </h2>
             {open ? (
@@ -198,7 +212,30 @@ function RolesList({ sys }: { sys: SystemView }) {
                     {selected === r.spec.name ? <PairEditor role={r} model={sys} /> : null}
                   </li>
                 ))}
+                {isCustom
+                  ? sys.skipped.map((name) => (
+                      <li key={name} class={styles.skipped}>
+                        <span>
+                          <strong>{name}</strong> · its scale was deleted or moved to Playground
+                        </span>
+                        <Button secondary onClick={() => dispatch({ type: 'UPDATE_DOC', update: (doc) => removeCustomRole(doc, name) })}>
+                          Remove
+                        </Button>
+                      </li>
+                    ))
+                  : null}
               </ul>
+            ) : null}
+            {open && isCustom ? (
+              adding ? (
+                <AddRoleForm model={sys} onDone={doneAdding} />
+              ) : (
+                <div ref={addRef} class={styles.addRole}>
+                  <Button secondary onClick={() => dispatch({ type: 'LOCAL', patch: { addingRole: true, selectedRole: null } })}>
+                    + Add role
+                  </Button>
+                </div>
+              )
             ) : null}
           </section>
         )

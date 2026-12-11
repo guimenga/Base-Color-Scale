@@ -35,3 +35,15 @@ export function useSystem(): SystemView {
   )
   return { ...model, plan, patternError: patternError(doc.output.variables.namePattern, 2), loaded: info !== null }
 }
+
+/** The roles the sample app shows: the saved system, or with "Preview as…" a scale swapped into a slot (SPEC 14c). */
+export function useSampleSystem(): SystemModel {
+  const { state } = useStore()
+  const sys = useSystem()
+  const p = state.local.previewAs
+  const scale = p ? state.doc.scales.find((s) => s.id === p.scaleId) : undefined
+  return useMemo(
+    () => (p && scale ? systemModel(state.doc, generateCached, { slot: p.slot, scale }) : sys),
+    [sys, p, scale, state.doc.scales, state.doc.system],
+  )
+}

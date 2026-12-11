@@ -1,6 +1,7 @@
 import { useMemo } from 'preact/hooks'
 
 import { generateScale } from '../engine/colorEngine'
+import { libraryScales } from '../lib/areas'
 import { findCollection, patternError, planVariables, variableDrift, type DriftRow } from '../lib/variables'
 import type { PluginState } from '../types/state'
 import type { FileCollection, VariablesPlan } from '../types/variables'
@@ -23,7 +24,7 @@ export function useVariablesModel(): VariablesModel {
   const { doc } = state
   const info = state.local.variables
   const prefs = doc.output.variables
-  const scales = useMemo(() => doc.scales.filter((s) => prefs.scaleIds.includes(s.id)).map((config) => ({ config, result: generateScale(config.params) })), [doc.scales, prefs.scaleIds])
+  const scales = useMemo(() => libraryScales(doc).filter((s) => prefs.scaleIds.includes(s.id)).map((config) => ({ config, result: generateScale(config.params) })), [doc.scales, prefs.scaleIds])
   const target = findCollection(info, prefs.collectionName)
   const plan = useMemo(() => planVariables(scales, prefs, info, target), [scales, prefs, info, target])
   return { plan, target, patternError: patternError(prefs.namePattern, scales.length), loaded: info !== null, scaleCount: scales.length }
@@ -36,7 +37,7 @@ export function useDrift(): { rows: DriftRow[]; target: FileCollection | null } 
   const info = state.local.variables
   const target = findCollection(info, doc.output.variables.collectionName)
   const rows = useMemo(
-    () => variableDrift(doc.scales.map((config) => ({ config, result: generateCached(config) })), info, target),
+    () => variableDrift(libraryScales(doc).map((config) => ({ config, result: generateCached(config) })), info, target),
     [doc.scales, info, target],
   )
   return { rows, target }

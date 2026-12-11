@@ -1,8 +1,9 @@
 import { SegmentedControl } from '@create-figma-plugin/ui'
 import { h } from 'preact'
 
+import { areaOf } from '../../lib/areas'
 import { Section } from '../components/Section'
-import { useStore } from '../store'
+import { activeScale, useStore } from '../store'
 import { CanvasOptions, layoutName } from './CanvasOptions'
 import { VariablesOptions } from './VariablesOptions'
 
@@ -18,6 +19,16 @@ export function OutputSection() {
   const tab = state.local.outputTab
 
   if (isNew) return <Section id="output" title="Output" summary="—" open={false} disabled onToggle={() => undefined} />
+
+  const active = activeScale(state.doc)
+  if (active && areaOf(active) === 'playground') {
+    // Playground scales never write variables (SPEC 14c).
+    return (
+      <Section id="output" title="Output" summary={`Canvas only · ${layoutName(state.doc.output.canvas.layout)}`} open={state.local.sections.output} onToggle={() => dispatch({ type: 'TOGGLE_SECTION', id: 'output' })}>
+        <CanvasOptions />
+      </Section>
+    )
+  }
 
   const summary = tab === 'canvas' ? `Canvas · ${layoutName(state.doc.output.canvas.layout)}` : `Variables · ${state.doc.output.variables.collectionName}`
   return (

@@ -128,7 +128,7 @@ interface PluginState {
   activeView: { kind: 'scale'; scaleId: string } | { kind: 'system' } | { kind: 'new' }
   system: SystemConfig | null
   output: OutputPrefs
-  ui: { previewTab: 'in-use' | 'curves' | 'contrast' | 'variables' | 'ui'; previewMode: 'light' | 'dark'; apca: boolean }
+  ui: { previewTab: 'in-use' | 'curves' | 'contrast' | 'variables' | 'ui'; previewMode: 'light' | 'dark'; apca: boolean; pickerMode; pickerLevel; area: 'library' | 'playground' }
 }
 
 interface ScaleConfig {
@@ -138,11 +138,14 @@ interface ScaleConfig {
   params: ScaleParams                // from colorEngine.ts (source, steps, naming, pin, curves, overrides)
   lockedSteps: number[]              // indices kept when curves change (stored as overrides)
   variableIds?: Record<string, string>  // step name -> Figma variable id, after a write
+  variableValues?: Record<string, string> // step name -> hex last written (v0.2)
+  area?: 'library' | 'playground'    // v0.3; missing = library
 }
 
 interface SystemConfig {
   roles: RoleSpec[]                  // starts as DEFAULT_ROLES; user edits replace refs
   editedRoles: string[]              // roles the user changed by hand (no auto-pick on them)
+  custom?: { name: string; kind: 'pair' | 'text' | 'line'; scaleId: string }[]  // v0.3; their RoleSpecs are in roles (group 'custom')
 }
 
 interface OutputPrefs {
@@ -383,6 +386,43 @@ Planned in `docs/ROADMAP.md`. Decisions from Dec 10, 2026 are marked **(decided)
 - **Rewrite N variables** writes the plugin's current values to just those variables, in one undo step.
 - Variables are read again when the plugin window regains focus, so edits made in Figma's variables panel show up.
 - Scales written before v0.2 have no record. Their differences show as a plain "Update" until their next write.
+
+## 14c. v0.3: Library, Playground, Preview as, custom roles (after v0.2)
+
+Planned in `docs/ROADMAP.md`. Decisions from Dec 11, 2026 are marked **(decided)**. Mocks: Figma page "v0.3 — Library + Playground" (V1–V4).
+
+**Two areas**
+- A switch under the title bar: **Library | Playground**, each with its scale count. The rail lists the scales of the selected area; the area is stored in `ui.area`.
+- **Library:** the scales tied to this file's variables, plus System. Everything from v0.1–v0.2 works as before. All scales from earlier versions are Library scales; Playground starts empty **(decided)**.
+- **Playground:** free scales for testing, stored in the file like Library scales **(decided)** (`ScaleConfig.area: 'playground'`; a missing `area` means Library).
+  - They never write variables: Output shows Canvas only, the Variables tab is disabled, and they're left out of the variables list, sync status, slots and roles.
+  - The rail has no System entry. With no Playground scale, the area opens the new-scale form, which creates a Playground scale. "+" in Playground also opens that form (suggestions stay in Library).
+  - Footer: **Add palette to file** and **Move to Library**. The palette is never bound to variables. "All scales" in Canvas options means all scales of the area.
+  - **Move to Library** moves the scale (it isn't copied): it switches to Library with the scale selected and checked for variables. Nothing is written until "Add to library".
+- Library scales get **Copy to Playground** in their menu: a copy without variable links, selected in Playground.
+- Scale names stay unique across both areas, so a moved scale never clashes.
+
+**Preview as… (UI tab)**
+- A pill in the preview bar of the UI tab, shown when the system is complete: "Preview as…", or "{scale} as {role}" while a preview is on.
+- It opens a popover: the **role** (brand, neutral, success, warning, critical: the scales the roles are built from) and the **scale** to show in it, from Library and Playground.
+- The preview is temporary and changes nothing in the file **(decided)**. Only the sample app changes; auto-pick runs again on the swapped scale. The System panel keeps the saved roles and ratios. It stays on while you switch views and is cleared by Reset or when the plugin closes.
+- **Use for {role}** makes it real: the role's scale becomes the previewed one (the same as picking it under Scales). Library scales only; Playground scales are marked "preview only" and the button is disabled for them **(decided)**.
+
+**Custom roles**
+- A "Custom" group at the end of the roles list, with **+ Add role**. A custom role is a **pair** (surface + ink, like brand) or a **single color** (decided), used as **text** (4.5:1 on the background) or as a **line** (3:1 on the background).
+- The form: name (slug), kind, used as (single color only), scale (Library scales only **(decided)**), the auto-picked Light and Dark result with its ratio, and Add role / Cancel. The new role opens in the pair editor, where other steps can be picked (a hand edit, as for built-in roles).
+- Starting steps and auto-pick, on an 11-step template like the built-in roles:
+
+| Kind | Light surface / ink | Dark surface / ink | Auto-pick moves |
+|---|---|---|---|
+| pair | scale/600 · scale/50 | scale/400 · scale/950 | surface (darker in Light, lighter in Dark) |
+| text | neutral/50 · scale/600 | neutral/950 · scale/400 | ink |
+| line | neutral/50 · scale/500 | neutral/950 · scale/400 | line |
+
+- Variables, in the semantic collection: a pair makes `color/{name}` (`FRAME_FILL`, `SHAPE_FILL`) and `color/{name}-foreground` (`TEXT_FILL`, `SHAPE_FILL`); a text color makes `color/{name}` (`TEXT_FILL`, `SHAPE_FILL`); a line makes `color/{name}` (`STROKE_COLOR`). Code syntax as in §13. A name is refused if any of its variable names is already used by another role.
+- A selected custom role opens the pair editor, with **Remove role** besides Auto-pick and Reset (Reset goes back to the starting steps). Removing a role doesn't delete its variables from the file.
+- If a custom role's scale is deleted or moved to Playground, the role is kept but skipped, and its row says so with Remove.
+- The sample app shows custom roles in a small "Custom roles" strip at the bottom.
 
 ## 15. Testing and QA
 

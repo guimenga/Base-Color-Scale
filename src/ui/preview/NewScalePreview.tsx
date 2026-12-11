@@ -5,12 +5,15 @@ import { nearestIndex } from '../../lib/scaleEdits'
 import { Badge } from '../components/RatioBadge'
 import { RampStrip } from '../components/RampStrip'
 import { useScaleModel } from '../model'
+import { useStore } from '../store'
 import { ScaleWarnings } from './ScaleWarnings'
 import styles from './preview.css'
 
 /** R1: live preview of the scale before it is created. */
 export function NewScalePreview() {
   const { result, params, name } = useScaleModel()
+  const { state } = useStore()
+  const playground = state.doc.ui.area === 'playground'
   const n = result.steps.length
   const reduced = result.steps.filter((s) => s.gamutMapped).length
   const aa = result.steps.filter((s) => s.onWhite >= 4.5 || s.onBlack >= 4.5).length
@@ -58,7 +61,11 @@ export function NewScalePreview() {
       </div>
       <div class={styles.info}>
         <IconInfo16 />
-        <p>After this, the + in the rail suggests neutral and status scales built from this color.</p>
+        <p>
+          {playground
+            ? 'Playground scales are for testing: they can go on the canvas but never write variables. Move one to Library when it’s ready.'
+            : 'After this, the + in the rail suggests neutral and status scales built from this color.'}
+        </p>
       </div>
     </div>
   )

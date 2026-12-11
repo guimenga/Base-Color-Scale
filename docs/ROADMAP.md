@@ -8,7 +8,7 @@ The guiding question: **where does a scale live?** That decision (v0.3) comes be
 - **"Library" means this file's local variables** (Dec 10, 2026). They can be read and written. Variables from published libraries in other files stay read-only and are out of scope for now.
 
 ## Open questions
-- **Playground storage:** in the file (shared with anyone who opens it) or on the user's machine (`clientStorage`, follows them across files)?
+- ~~Playground storage~~ **Answered (Dec 11, 2026):** in the file, shared with anyone who opens it.
 - ~~Eyedropper~~ **Answered (Dec 10, 2026):** Figma doesn't give plugins the screen eyedropper. v0.2 picks from the selection (solid fill or image) and from the user's scales instead.
 
 ## v0.2: Polish and quick wins (built, in review)
@@ -17,7 +17,7 @@ The guiding question: **where does a scale live?** That decision (v0.3) comes be
 - **Picking from an image:** pick a color from a selected image in Figma. The main thread reads the image bytes (no network) and the UI samples them.
 - **Sync status:** flag variables changed in Figma since the plugin wrote them, and rewrite them. Canvas palettes wait for v0.4.
 
-## v0.3: Library and Playground
+## v0.3: Library and Playground (built, in review)
 - **Fix: the Variables tab doesn't scroll.** Long lists are cut off at the bottom. Likely cause: the panel clips its overflow (`overflow: hidden`) and the table area (`.tableWrap` in `src/ui/preview/variables.css`) never scrolls.
 - **Two areas:**
   - **Library:** scales tied to this file's variables.

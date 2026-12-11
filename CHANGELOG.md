@@ -1,5 +1,41 @@
 # Changelog
 
+## Unreleased — v0.3 (Library and Playground)
+
+Spec: SPEC §14c. Mocks: Figma page "v0.3 — Library + Playground". Plan: `docs/ROADMAP.md`.
+
+### Added
+- **Library and Playground:** a switch under Figma's title bar splits the plugin in two, each with its scale count.
+  - **Library** holds the scales tied to this file's variables, plus System. It works as before, and every existing scale is a Library scale.
+  - **Playground** holds free scales for testing. They're saved in the file (`ScaleConfig.area: 'playground'`) but never write variables: Output is canvas only, the Variables tab is off, and they're left out of the variables list, sync status, slots and roles.
+  - **Move to Library** (footer and scale menu) moves a Playground scale over and checks it for variables. Nothing is written until "Add to library".
+  - **Copy to Playground** (scale menu) makes a Playground copy of a Library scale, without its variable links.
+  - "+" in Playground opens the new-scale form (name "test" by default). Suggestions stay in Library.
+- **Preview as…** in the UI tab: a pill opens a popover where you pick a role (brand, neutral, success, warning, critical) and any scale, from Library or Playground, to show in it.
+  - Only the sample app changes, and auto-pick runs again on the swapped scale. The System panel keeps the saved roles.
+  - **Use for {role}** saves it as that role's scale. It's off for Playground scales ("preview only").
+  - Arrow keys move through the scales; Esc closes the popover.
+- **Custom roles:** a "Custom" group in the System view with **+ Add role**.
+  - A role is a **pair** (surface + ink) or a **single color** used as **text** (4.5:1) or as a **line** (3:1), on a Library scale.
+  - Starting steps: pair 600 · 50 (Light) and 400 · 950 (Dark), moving the surface; text 600 and line 500 on the background (Light), 400 (Dark), moving the color. Auto-pick brings each one to its minimum.
+  - Each role adds its own semantic variables: `color/{name}` and `color/{name}-foreground` for a pair, `color/{name}` for a single color. Names that clash with another role's variables are refused.
+  - The pair editor works on custom roles too, with **Remove role**. Removing a role leaves its variables in the file.
+  - A custom role whose scale is deleted or moved to Playground is skipped, and its row offers Remove.
+  - The sample app shows custom roles in a "Custom roles" strip.
+
+### Fixed
+- **Variables tab:** long lists now scroll, with a sticky header.
+- **Duplicate:** a copy no longer carries the original's recorded variable values.
+- **Role rows** read their ratios to screen readers with the floored format, like the visible text.
+
+### Engine
+- `RoleSpec.group` accepts `'custom'`. No output changed; the existing fixtures are untouched.
+
+### Decisions (Dec 11, 2026)
+- Playground scales are stored in the file. All existing scales stay in Library; Playground starts empty.
+- Custom roles can be a pair or a single color, chosen per role.
+- "Preview as…" is temporary and applies to the UI tab only, with a button to save it. Moving to Library moves the scale (it isn't copied). Roles use Library scales only.
+
 ## Unreleased — v0.2 (picker and sync)
 
 Spec: SPEC §14b. Plan: `docs/ROADMAP.md`.

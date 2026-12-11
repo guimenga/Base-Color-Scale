@@ -4,6 +4,7 @@ import { h } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 
 import { generateScale } from '../../engine/colorEngine'
+import { libraryScales } from '../../lib/areas'
 import { uniqueCollectionName } from '../../lib/variables'
 import type { DeleteVariablesHandler } from '../../types/events'
 import type { RemovedGroup } from '../../types/variables'
@@ -82,9 +83,10 @@ export function VariablesOptions() {
   /** The user chose 'New collection…': keep the name field even if the typed name already exists. */
   const [naming, setNaming] = useState(false)
 
-  const results = useMemo(() => new Map(state.doc.scales.map((s) => [s.id, generateScale(s.params)])), [state.doc.scales])
+  const library = useMemo(() => libraryScales(state.doc), [state.doc.scales])
+  const results = useMemo(() => new Map(library.map((s) => [s.id, generateScale(s.params)])), [library])
   const toggleScale = (id: string, on: boolean): void => {
-    const ids = on ? state.doc.scales.map((s) => s.id).filter((x) => x === id || prefs.scaleIds.includes(x)) : prefs.scaleIds.filter((x) => x !== id)
+    const ids = on ? library.map((s) => s.id).filter((x) => x === id || prefs.scaleIds.includes(x)) : prefs.scaleIds.filter((x) => x !== id)
     dispatch({ type: 'SET_VARIABLES', patch: { scaleIds: ids } })
   }
 
@@ -111,7 +113,7 @@ export function VariablesOptions() {
     <div class={styles.stack}>
       <fieldset class={styles.radioGroup}>
         <legend>Scales</legend>
-        {state.doc.scales.map((s) => {
+        {library.map((s) => {
           const r = results.get(s.id)
           return (
             <div key={s.id} class={styles.scaleCheck}>

@@ -11,7 +11,7 @@ import styles from './dialog.css'
 
 function focusActiveRailItem(): void {
   window.setTimeout(() => {
-    const el = document.querySelector<HTMLElement>('nav [aria-current="page"]') ?? document.querySelector<HTMLElement>('nav button[aria-label="Add scales"]')
+    const el = document.querySelector<HTMLElement>('nav [aria-current="page"]') ?? document.querySelector<HTMLElement>('nav ul li:last-child button')
     el?.focus()
   }, 0)
 }

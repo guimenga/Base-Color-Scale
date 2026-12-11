@@ -473,7 +473,7 @@ export interface ModeRule {
 
 export interface RoleSpec {
   name: string
-  group: 'surfaces' | 'brand' | 'status' | 'lines'
+  group: 'surfaces' | 'brand' | 'status' | 'lines' | 'custom'
   /** 'pair' = surface + text; 'line' = a border/ring (ink) on a background (surface). */
   kind: 'pair' | 'line'
   /** 4.5 for text, 3 for UI boundaries and focus (SC 1.4.11), 0 for decorative lines. */

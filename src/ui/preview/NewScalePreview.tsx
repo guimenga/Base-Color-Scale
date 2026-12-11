@@ -1,6 +1,8 @@
-import { IconInfo16 } from '@create-figma-plugin/ui'
+import { Button, IconInfo16 } from '@create-figma-plugin/ui'
 import { h } from 'preact'
 
+import { inArea } from '../../lib/areas'
+import { importable } from '../../lib/import'
 import { nearestIndex } from '../../lib/scaleEdits'
 import { Badge } from '../components/RatioBadge'
 import { RampStrip } from '../components/RampStrip'
@@ -12,8 +14,10 @@ import styles from './preview.css'
 /** R1: live preview of the scale before it is created. */
 export function NewScalePreview() {
   const { result, params, name } = useScaleModel()
-  const { state } = useStore()
+  const { state, dispatch } = useStore()
   const playground = state.doc.ui.area === 'playground'
+  // First run in a file that already has color variables: offer to start from them.
+  const found = !playground && inArea(state.doc, 'library').length === 0 ? importable(state.local.variables, state.doc) : null
   const n = result.steps.length
   const reduced = result.steps.filter((s) => s.gamutMapped).length
   const aa = result.steps.filter((s) => s.onWhite >= 4.5 || s.onBlack >= 4.5).length
@@ -22,6 +26,19 @@ export function NewScalePreview() {
 
   return (
     <div class={styles.stack}>
+      {found && found.count > 0 ? (
+        <div class={styles.importCard}>
+          <div class={styles.importText}>
+            <p class={styles.factTitle}>
+              {found.count === 1 ? '1 color scale' : `${found.count} color scales`} in this file's variables
+            </p>
+            <p class={styles.factBody}>
+              From {found.collections.join(', ')}. Import them into the Library to start from the colors you already have.
+            </p>
+          </div>
+          <Button onClick={() => dispatch({ type: 'LOCAL', patch: { addScales: { only: null, tab: 'variables' } } })}>Import from variables</Button>
+        </div>
+      ) : null}
       <p class={styles.status}>
         <Badge tone="info">Preview</Badge>
         <span>Not created yet — updates as you type</span>

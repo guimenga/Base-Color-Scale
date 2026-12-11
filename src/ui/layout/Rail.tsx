@@ -8,6 +8,7 @@ import { RailItem } from '../components/RailItem'
 import { AddScales } from '../menus/AddScales'
 import { ScaleMenu } from '../menus/ScaleMenu'
 import { inArea } from '../../lib/areas'
+import { importable } from '../../lib/import'
 import { resolveSlots } from '../../lib/system'
 import { activeScale, useStore } from '../store'
 import { SystemIcon } from '../system/SystemPanel'
@@ -42,12 +43,15 @@ export function Rail() {
   const adding = state.local.addScales
   // Suggestions (R4) are for Library; Playground's + is always the new-scale form.
   const template = playground ? null : (activeScale(state.doc) ?? scales[0] ?? null)
+  // An empty Library can still import the file's color groups: then + opens the popover on its import list.
+  const canImport = !playground && template === null && importable(state.local.variables, state.doc).count > 0
+  const popover = template !== null || canImport
   const setAdding = (open: boolean): void => dispatch({ type: 'LOCAL', patch: { addScales: open ? { only: null } : null } })
-  const addLabel = template ? 'Add scales' : playground ? 'New Playground scale' : 'New scale'
+  const addLabel = template ? 'Add scales' : canImport ? 'Import from variables' : playground ? 'New Playground scale' : 'New scale'
 
   const onAdd = (): void => {
-    // With no scale yet, + is the R1 new-scale form; afterwards it opens Add scales (R4).
-    if (!template) {
+    // With no scale and nothing to import, + is the R1 new-scale form; otherwise it opens Add scales (R4).
+    if (!popover) {
       dispatch({ type: 'NEW_SCALE' })
       return
     }
@@ -74,8 +78,8 @@ export function Rail() {
             class={cx(styles.add, (view.kind === 'new' || adding !== null) && styles.addSelected)}
             aria-label={addLabel}
             title={addLabel}
-            aria-haspopup={template ? 'dialog' : undefined}
-            aria-expanded={template ? adding !== null : undefined}
+            aria-haspopup={popover ? 'dialog' : undefined}
+            aria-expanded={popover ? adding !== null : undefined}
             onClick={onAdd}
           >
             <IconPlus24 />
@@ -108,11 +112,12 @@ export function Rail() {
           }}
         />
       ) : null}
-      {adding !== null && template ? (
+      {adding !== null && !playground ? (
         <AddScales
-          template={resolveSlots(state.doc).brand ?? template}
+          template={template ? (resolveSlots(state.doc).brand ?? template) : null}
           top={addRef.current?.getBoundingClientRect().top ?? 64}
           only={adding.only}
+          initialTab={adding.tab}
           onClose={() => {
             setAdding(false)
             addRef.current?.focus()

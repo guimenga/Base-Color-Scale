@@ -41,8 +41,10 @@ function note(s: Suggestion): string {
 }
 
 interface AddScalesProps {
-  /** The scale the new ones are built from (steps, naming, curve presets). */
-  template: ScaleConfig
+  /** The scale the new ones are built from (steps, naming, curve presets). null = import only (no scale yet). */
+  template: ScaleConfig | null
+  /** Tab to open on. */
+  initialTab?: Tab
   /** Top of the + button, to line the popover up with it. */
   top: number
   /** Pre-check only these suggestions (the system's missing scales). */
@@ -51,10 +53,19 @@ interface AddScalesProps {
 }
 
 /** R4: suggestions, harmony and a free color, each added as its own scale. */
-export function AddScales({ template, top, only, onClose }: AddScalesProps) {
+export function AddScales({ template: given, top, only, initialTab, onClose: close }: AddScalesProps) {
   const { state, dispatch } = useStore()
   const ref = useRef<HTMLDivElement>(null)
-  const [tab, setTab] = useState<Tab>('suggested')
+  // Whatever opened the popover (the + or a button elsewhere) gets focus back on close.
+  const opener = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null)
+  const onClose = (): void => {
+    close()
+    if (opener.current?.isConnected) opener.current.focus()
+  }
+  // With no scale yet there is nothing to build suggestions from: the popover only imports.
+  const importOnly = given === null
+  const template = useMemo(() => given ?? newScaleConfig('template', 'template', '#006FD1', null, []), [given])
+  const [tab, setTab] = useState<Tab>(importOnly ? 'variables' : (initialTab ?? 'suggested'))
   const [y, setY] = useState(top)
 
   const brand = useMemo(() => generateScale(template.params).source.oklch, [template.params])
@@ -99,7 +110,10 @@ export function AddScales({ template, top, only, onClose }: AddScalesProps) {
   }, [top, tab])
 
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>('[data-autofocus] input, [data-autofocus] button')?.focus()
+    const el = ref.current
+    // Tabs first; import-only has no tabs, so the first color group (or Close).
+    const first = el?.querySelector<HTMLElement>('[data-autofocus] input, [data-autofocus] button') ?? el?.querySelector<HTMLElement>('ul input') ?? el?.querySelector<HTMLElement>('button')
+    first?.focus()
     const down = (e: PointerEvent): void => {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose()
     }
@@ -188,16 +202,18 @@ export function AddScales({ template, top, only, onClose }: AddScalesProps) {
     >
       <header class={styles.header}>
         <h2 id="add-scales-title" class={styles.title}>
-          Add scales
+          {importOnly ? 'Import from variables' : 'Add scales'}
         </h2>
         <IconButton aria-label="Close" title="Close" onClick={onClose}>
           <IconCloseSmall24 />
         </IconButton>
       </header>
 
-      <div data-autofocus role="group" aria-label="Source of the new scales">
-        <SegmentedControl options={TABS} value={tab} onValueChange={(v: string) => setTab(v as Tab)} />
-      </div>
+      {importOnly ? null : (
+        <div data-autofocus role="group" aria-label="Source of the new scales">
+          <SegmentedControl options={TABS} value={tab} onValueChange={(v: string) => setTab(v as Tab)} />
+        </div>
+      )}
 
       {tab === 'variables' ? (
         <ImportList groups={groups} fits={fits} checked={imports} onToggle={(key, v) => setImports({ ...imports, [key]: v })} />

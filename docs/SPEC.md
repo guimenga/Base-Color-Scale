@@ -489,6 +489,7 @@ Status: **built, in review** (Dec 11, 2026). Built without mocks (decided). The 
 - "Update palettes" rebuilds every copy of a stale palette on the page. Palettes made before v0.4 have no fingerprint and are never flagged.
 - Changing an imported scale's step count keeps its names (decided Dec 11, 2026): new steps take the midpoint of the widest numeric gap (or "step-N"), and removing drops the most crowded interior name. Other scales still fall back to a preset.
 - The subtitle reads "from {collection}" only; the group path is in the import row's tooltip.
+- Import works before the first scale (bug fix, Dec 11, 2026): an empty Library shows an import card on the start screen when the file has listable groups, and + opens an import-only popover (no suggestions, since there's no scale to build them from). Not pre-loaded: nothing is imported until you pick groups.
 - The Add scales tabs are now "Suggested", "Harmony", "Color", "Variables" (shorter, so four fit at the minimum width).
 
 **Open questions**

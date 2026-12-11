@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { generateScale } from '../engine/colorEngine'
 import type { ScaleConfig } from '../types/state'
 import type { FileVariable, VariablesInfo } from '../types/variables'
-import { findImportGroups, fitGroup, fitNote, importScale } from './import'
+import { findImportGroups, fitGroup, fitNote, importable, importScale } from './import'
 import { addAllScales, fingerprint, palettePayload, stalePalettes } from './palette'
 import { resizeNames, setStepCount } from './scaleEdits'
 import { addScales, duplicateScale, newScaleConfig } from './scales'
@@ -62,6 +62,15 @@ describe('finding groups (SPEC 14d A)', () => {
 
     const doc = addScales(defaultState(), [importScale(g, 'imp', [])])
     expect(findImportGroups(info, doc).find((x) => x.group === 'palette/blue')?.skip).toBe('linked')
+  })
+
+  it('counts what an empty Library can import, before any variables are read and after a group is linked', () => {
+    expect(importable(null, defaultState())).toEqual({ count: 0, collections: [] })
+    expect(importable(fileInfo(), defaultState())).toEqual({ count: 1, collections: ['Tokens'] })
+    const g = findImportGroups(fileInfo(), defaultState()).find((x) => x.group === 'palette/blue')
+    if (!g) throw new Error('no group')
+    const doc = addScales(defaultState(), [importScale(g, 'imp', [])])
+    expect(importable(fileInfo(), doc).count).toBe(0)
   })
 })
 

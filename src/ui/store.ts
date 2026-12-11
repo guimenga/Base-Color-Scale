@@ -55,7 +55,8 @@ export interface LocalState {
   /** The last semantic write hit the plan's mode limit: offer two collections. */
   modeLimit: boolean
   /** Add scales popover is open; `only` pre-checks these suggestions (missing system scales). */
-  addScales: null | { only: string[] | null }
+  /** Add scales popover; `tab` opens it on a given tab ("variables" = import). */
+  addScales: null | { only: string[] | null; tab?: 'variables' }
   /** "Preview as…" in the UI tab: a scale shown in a slot of the sample app only (SPEC 14c). */
   previewAs: null | { slot: Slot; scaleId: string }
   /** The "Add role" form is open in the Custom group. */

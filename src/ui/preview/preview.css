@@ -178,3 +178,18 @@
 .status {
   margin: 0;
 }
+
+/* Empty Library with importable color groups in the file's variables. */
+.importCard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--bcs-radius-large);
+  background: var(--bcs-bg);
+}
+
+.importText {
+  flex: 1;
+  min-width: 0;
+}

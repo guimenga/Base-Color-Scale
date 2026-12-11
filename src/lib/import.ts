@@ -108,6 +108,12 @@ export function findImportGroups(info: VariablesInfo | null, doc: PluginState): 
   return out
 }
 
+/** What an empty Library can import: the groups without a skip reason and the collections they come from. */
+export function importable(info: VariablesInfo | null, doc: PluginState): { count: number; collections: string[] } {
+  const ready = findImportGroups(info, doc).filter((g) => !g.skip)
+  return { count: ready.length, collections: [...new Set(ready.map((g) => g.collectionName))] }
+}
+
 /** The fit for a group (only for groups without a skip reason). */
 export function fitGroup(g: ImportGroup): FitResult {
   return fitScale(g.steps.map((s) => ({ name: s.name, hex: s.hex })))

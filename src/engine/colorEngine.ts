@@ -422,8 +422,45 @@ export function hueDelta(a: number, b: number): number {
   return ((b - a + 540) % 360) - 180
 }
 
+/**
+ * Color names for an OKLCH hue, the plain name first, then finer names of the same family
+ * (used when the plain one is taken). Primitives are named by color; role names such as
+ * success or critical are kept for the semantic variables (v0.3).
+ */
+const HUE_NAMES: [number, string[]][] = [
+  [12, ['rose', 'raspberry', 'ruby']],
+  [40, ['red', 'crimson', 'scarlet', 'cherry']],
+  [65, ['orange', 'tangerine', 'coral']],
+  [88, ['amber', 'gold', 'honey']],
+  [110, ['yellow', 'lemon', 'mustard']],
+  [135, ['lime', 'chartreuse', 'pear']],
+  [165, ['green', 'emerald', 'jade', 'forest']],
+  [195, ['teal', 'aqua', 'lagoon']],
+  [225, ['cyan', 'turquoise', 'aquamarine']],
+  [245, ['sky', 'azure', 'cerulean']],
+  [270, ['blue', 'cobalt', 'sapphire', 'royal']],
+  [290, ['indigo', 'iris', 'ultramarine']],
+  [310, ['violet', 'lavender', 'amethyst']],
+  [330, ['purple', 'plum', 'grape']],
+  [350, ['magenta', 'fuchsia', 'orchid']],
+  [360, ['pink', 'blush', 'flamingo']],
+]
+
+/** Candidate names for a hue in degrees: the plain color name first, then finer ones. */
+export function hueNames(h: number): string[] {
+  const hue = wrapHue(h)
+  const found = HUE_NAMES.find(([end]) => hue < end)
+  return [...(found ? found[1] : HUE_NAMES[0][1])]
+}
+
+/** The slot a suggestion is meant for in the color system. */
+export type SuggestionRole = 'neutral' | 'success' | 'warning' | 'critical' | 'info'
+
 export interface ScaleSuggestion {
+  /** Scale (and primitive) name: "neutral", a color name for status scales, or the harmony name. */
   name: string
+  /** For neutral and status suggestions: the role it fills. Harmony suggestions have none. */
+  role?: SuggestionRole
   kind: 'neutral' | 'status' | 'harmony'
   source: OKLCH
   hex: string
@@ -432,13 +469,15 @@ export interface ScaleSuggestion {
 }
 
 export function suggestScales(brand: OKLCH): ScaleSuggestion[] {
-  const make = (name: string, kind: ScaleSuggestion['kind'], src: OKLCH, selected: boolean): ScaleSuggestion => ({
-    name, kind, source: src, hex: rgbToHex(oklchToRgb(src)), selectedByDefault: selected,
+  const make = (name: string, kind: ScaleSuggestion['kind'], src: OKLCH, selected: boolean, role?: SuggestionRole): ScaleSuggestion => ({
+    name, ...(role ? { role } : {}), kind, source: src, hex: rgbToHex(oklchToRgb(src)), selectedByDefault: selected,
   })
-  const out: ScaleSuggestion[] = [make('neutral', 'neutral', { l: 0.62, c: NEUTRAL_CHROMA, h: Math.round(brand.h) }, true)]
-  for (const [name, src] of Object.entries(STATUS_DEFAULTS)) {
+  const out: ScaleSuggestion[] = [make('neutral', 'neutral', { l: 0.62, c: NEUTRAL_CHROMA, h: Math.round(brand.h) }, true, 'neutral')]
+  for (const [role, src] of Object.entries(STATUS_DEFAULTS) as [keyof typeof STATUS_DEFAULTS, OKLCH][]) {
+    const name = role
+    // Status scales are named by color (green, amber, red, blue); the role stays for the semantic variables.
     // info is optional in the color system (v0.3), so it's offered but not ticked.
-    const s = make(name, 'status', src, name !== 'info')
+    const s = make(hueNames(src.h)[0], 'status', src, role !== 'info', role)
     const gap = hueDelta(brand.h, src.h)
     if (Math.abs(gap) < MIN_STATUS_HUE_GAP && brand.c >= 0.04) {
       const dir = gap === 0 ? -1 : Math.sign(gap)

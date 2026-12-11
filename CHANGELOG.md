@@ -27,6 +27,11 @@ Spec: SPEC §14c. Mocks: Figma page "v0.3 — Library + Playground". Plan: `docs
   - With an info scale, Status gets an **info** pair (`color/info`, `color/info-foreground`), built like success. The slot's **None** choice keeps it empty.
   - Preview as… can show any scale as info, and the sample app shows an info notice when the role exists.
 
+- **Primitives named by color:** status scales from Add scales are named green, amber, red and blue (by hue), not success, warning, critical and info. Role names are kept for the semantic variables, which alias the color primitives (`color/success` → `color/green/600`).
+  - A taken name moves to a finer one of the same family (red → crimson → scarlet), then to a number.
+  - Each suggestion shows its role ("for success · 150°"), and adding it fills that slot if it's empty.
+  - Existing scales keep their names; matching by name still works for them.
+
 ### Fixed
 - **Variables tab:** long lists now scroll, with a sticky header.
 - **Preview as…:** the Role dropdown didn't open. Its menu was drawn behind the popover (found in review).
@@ -35,12 +40,14 @@ Spec: SPEC §14c. Mocks: Figma page "v0.3 — Library + Playground". Plan: `docs
 
 ### Engine
 - `RoleSpec.group` accepts `'custom'`.
+- `hueNames(h)`: color names for a hue, plain name first. `ScaleSuggestion` gains `role`, and status suggestions are named by color. The suggestion fixtures are now keyed by role; the ramps are unchanged.
 - `STATUS_DEFAULTS.info` (`oklch(0.6 0.15 250)`) and `INFO_ROLE`. `suggestScales` returns info as a sixth suggestion, not selected by default. `DEFAULT_ROLES` is unchanged, so the role fixtures are untouched.
 
 ### Decisions (Dec 11, 2026)
 - Playground scales are stored in the file. All existing scales stay in Library; Playground starts empty.
 - Custom roles can be a pair or a single color, chosen per role.
 - The info scale is optional: the role appears only when an info scale exists.
+- Primitives are named by color; role names are for semantic variables only. Same-hue names use finer color names. Neutral and the brand scale keep their names, and existing scales aren't renamed.
 - "Preview as…" is temporary and applies to the UI tab only, with a button to save it. Moving to Library moves the scale (it isn't copied). Roles use Library scales only.
 
 ## Unreleased — v0.2 (picker and sync)

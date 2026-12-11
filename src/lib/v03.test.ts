@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatRatio, generateScale, STATUS_DEFAULTS, suggestScales } from '../engine/colorEngine'
+import { formatRatio, generateScale, hueNames, STATUS_DEFAULTS, suggestScales } from '../engine/colorEngine'
 import type { PluginState, ScaleConfig } from '../types/state'
 import { areaOf, copyToPlayground, inArea, moveToLibrary, newScaleName, setArea } from './areas'
-import { deleteScale, duplicateScale, moveScale, newScaleConfig } from './scales'
+import { addScales, applySuggestedHue, deleteScale, duplicateScale, hueScaleName, moveScale, newScaleConfig, suggestionNames, suggestionsFor } from './scales'
 import { planSemantic } from './semantic'
 import { defaultState, migrateState } from './state'
 import {
   addCustomRole,
   customRoleSpec,
+  fillEmptySlots,
   removeCustomRole,
   resetRole,
   resolveSlots,
@@ -227,7 +228,8 @@ describe('custom roles (SPEC 14c)', () => {
 
 describe('optional info scale (v0.3)', () => {
   it('is suggested as a plain blue, not ticked', () => {
-    const info = suggestScales({ l: 0.68, c: 0.2, h: 45 }).find((s) => s.name === 'info')
+    const info = suggestScales({ l: 0.68, c: 0.2, h: 45 }).find((s) => s.role === 'info')
+    expect(info?.name).toBe('blue')
     expect(info?.selectedByDefault).toBe(false)
     expect(info?.kind).toBe('status')
     expect(STATUS_DEFAULTS.info.h).toBe(250)
@@ -269,5 +271,64 @@ describe('optional info scale (v0.3)', () => {
     d.scales.push(make('info', '#2F6FDB'))
     expect(resolveSlots(setSlot(d, 'info', 'none')).info).toBeNull()
     expect(systemModel(setSlot(d, 'info', 'none'), gen).roles.map((r) => r.spec.name)).not.toContain('info')
+  })
+})
+
+describe('primitives named by color (v0.3 review)', () => {
+  it('hue names: plain name first, then finer ones of the same family', () => {
+    expect(hueNames(150)[0]).toBe('green')
+    expect(hueNames(80)[0]).toBe('amber')
+    expect(hueNames(27)[0]).toBe('red')
+    expect(hueNames(250)[0]).toBe('blue')
+    expect(hueNames(27).slice(0, 2)).toEqual(['red', 'crimson'])
+    expect(hueNames(-10)).toEqual(hueNames(350))
+  })
+
+  it('a taken name moves to a finer one, then to a number', () => {
+    expect(hueScaleName(27, ['brand'])).toBe('red')
+    expect(hueScaleName(27, ['Red'])).toBe('crimson')
+    expect(hueScaleName(27, ['red', 'crimson', 'scarlet', 'cherry'])).toBe('red-2')
+  })
+
+  it('suggestions get unique color names; role names stay out of primitives', () => {
+    const sug = suggestionsFor({ l: 0.68, c: 0.2, h: 45 })
+    const names = suggestionNames(sug.filter((s) => s.kind !== 'harmony'), ['brand', 'green'])
+    expect(names).toMatchObject({ neutral: 'neutral', success: 'emerald', warning: 'amber', critical: 'red', info: 'blue' })
+    expect(Object.values(names)).not.toContain('success')
+  })
+
+  it('"Use 20°" renames a status suggestion to its new hue', () => {
+    const critical = suggestionsFor({ l: 0.62, c: 0.2, h: 45 }).find((s) => s.role === 'critical')!
+    expect(critical.name).toBe('red')
+    const close = suggestionsFor({ l: 0.62, c: 0.2, h: 160 }).find((s) => s.role === 'success')!
+    const moved = applySuggestedHue(close)
+    expect(moved.name).toBe(hueNames(moved.source.h)[0])
+    expect(moved.role).toBe('success')
+  })
+
+  it('added scales fill their empty slots, so roles work with color names', () => {
+    const d = defaultState()
+    const brand = make('brand', '#FE6B1B')
+    d.scales = [brand]
+    d.output.variables.scaleIds = [brand.id]
+    const configs = [make('neutral', '#808080'), make('green', '#1E9E4A'), make('amber', '#E8A500'), make('red', '#D93025')]
+    const roles = ['neutral', 'success', 'warning', 'critical'] as const
+    const out = fillEmptySlots(addScales(d, configs), configs.map((c, i) => ({ slot: roles[i], scaleId: c.id })))
+    const m = systemModel(out, gen)
+    expect(m.missing).toEqual([])
+    expect(m.slots.success?.name).toBe('green')
+    expect(m.slots.critical?.name).toBe('red')
+    const plan = planSemantic(out, m, null, gen)
+    expect(plan.rows.map((r) => r.name)).toContain('color/success')
+    const prims = plan.primitives.rows.map((r) => r.name)
+    expect(prims.some((n) => n.startsWith('color/red/'))).toBe(true)
+    expect(prims.some((n) => /^color\/(success|warning|critical)\//.test(n))).toBe(false)
+  })
+
+  it("doesn't take a slot that's already filled", () => {
+    const d = doc()
+    const extra = make('green', '#1E9E4A')
+    const out = fillEmptySlots(addScales(d, [extra]), [{ slot: 'success', scaleId: extra.id }])
+    expect(resolveSlots(out).success?.name).toBe('success')
   })
 })

@@ -3,10 +3,10 @@ import { emit, once } from '@create-figma-plugin/utilities'
 import { h } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 
-import { generateScale, parseColor, rgbToHex, type RGB } from '../../engine/colorEngine'
+import { generateScale, parseColor, rgbToHex, type RGB, type SuggestionRole } from '../../engine/colorEngine'
 import { colorInputText } from '../../lib/format'
 import { nameErrorMessage, uniqueName, validateScaleName } from '../../lib/names'
-import { applySuggestedHue, newScaleConfig, suggestionsFor, type Suggestion } from '../../lib/scales'
+import { applySuggestedHue, newScaleConfig, suggestionKey, suggestionNames, suggestionsFor, type Suggestion } from '../../lib/scales'
 import { newId } from '../../lib/state'
 import type { ReadSelectionColorHandler, SelectionColorHandler } from '../../types/events'
 import type { InputFormat, ScaleConfig } from '../../types/state'
@@ -32,7 +32,9 @@ const FORMATS = [
 
 function note(s: Suggestion): string {
   const hue = `${Math.round(s.source.h)}°`
-  return s.kind === 'neutral' ? `${hue} · C ${s.source.c} · tinted` : hue
+  if (s.kind === 'neutral') return `${hue} · C ${s.source.c} · tinted`
+  // Status scales are named by color; the role they fill is shown here.
+  return s.role ? `for ${s.role} · ${hue}` : hue
 }
 
 interface AddScalesProps {
@@ -54,11 +56,13 @@ export function AddScales({ template, top, only, onClose }: AddScalesProps) {
 
   const brand = useMemo(() => generateScale(template.params).source.oklch, [template.params])
   const [items, setItems] = useState<Suggestion[]>(() => suggestionsFor(brand))
-  const [checked, setChecked] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((s) => [s.name, only ? only.includes(s.name) : s.selectedByDefault])))
+  const [checked, setChecked] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(items.map((s) => [suggestionKey(s), only ? only.includes(suggestionKey(s)) : s.selectedByDefault])),
+  )
   const taken = state.doc.scales.map((s) => s.name)
 
   const ramps = useMemo(
-    () => Object.fromEntries(items.map((s) => [s.name, generateScale(newScaleConfig('x', s.name, s.hex, template, []).params).steps])),
+    () => Object.fromEntries(items.map((s) => [suggestionKey(s), generateScale(newScaleConfig('x', s.name, s.hex, template, []).params).steps])),
     [items, template],
   )
 
@@ -96,25 +100,29 @@ export function AddScales({ template, top, only, onClose }: AddScalesProps) {
   }, [])
 
   const shown = items.filter((s) => (tab === 'harmony' ? s.kind === 'harmony' : s.kind !== 'harmony'))
-  const picked = shown.filter((s) => checked[s.name])
+  const picked = shown.filter((s) => checked[suggestionKey(s)])
+  /** Names the shown suggestions get, unique against existing scales and each other. */
+  const names = suggestionNames(shown, taken)
   const warnings = tab === 'suggested' ? shown.filter((s) => s.warning) : []
 
   const add = (): void => {
-    const names = [...taken]
     const configs: ScaleConfig[] = []
+    const slots: { slot: SuggestionRole; scaleId: string }[] = []
     if (tab === 'color') {
       if (nameError || !colorValid) return
-      const c = newScaleConfig(newId(), name, colorText.trim(), template, names)
+      const c = newScaleConfig(newId(), name, colorText.trim(), template, taken)
       configs.push({ ...c, inputFormat: format, params: { ...c.params, pinMode: hueOnly ? 'hue' : 'pin' } })
     } else {
+      const used = [...taken]
       for (const s of picked) {
-        const c = newScaleConfig(newId(), s.name, s.hex, template, names)
-        names.push(c.name)
+        const c = newScaleConfig(newId(), names[suggestionKey(s)] ?? s.name, s.hex, template, used)
+        used.push(c.name)
         configs.push(c)
+        if (s.role) slots.push({ slot: s.role, scaleId: c.id })
       }
     }
     if (configs.length === 0) return
-    dispatch({ type: 'ADD_SCALES', configs })
+    dispatch({ type: 'ADD_SCALES', configs, slots })
     onClose()
   }
 
@@ -238,23 +246,23 @@ export function AddScales({ template, top, only, onClose }: AddScalesProps) {
           </p>
           <ul class={styles.list}>
             {shown.map((s) => (
-              <li key={s.name} class={styles.row}>
-                <Checkbox value={checked[s.name] ?? false} onValueChange={(v: boolean) => setChecked({ ...checked, [s.name]: v })}>
-                  {s.name}
+              <li key={suggestionKey(s)} class={styles.row}>
+                <Checkbox value={checked[suggestionKey(s)] ?? false} onValueChange={(v: boolean) => setChecked({ ...checked, [suggestionKey(s)]: v })}>
+                  {names[suggestionKey(s)] ?? s.name}
                 </Checkbox>
                 <span class={styles.note}>{note(s)}</span>
-                <MiniRamp steps={ramps[s.name] ?? []} />
+                <MiniRamp steps={ramps[suggestionKey(s)] ?? []} />
               </li>
             ))}
           </ul>
           {warnings.map((s) =>
             s.warning ? (
-              <div key={s.name} class={styles.warning} role="note">
+              <div key={suggestionKey(s)} class={styles.warning} role="note">
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M8 2.5 14 13H2Z M8 6.5v3 M8 11v.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
                 </svg>
                 <span class={styles.warningText}>{s.warning.message}</span>
-                <button type="button" class={styles.warningAction} onClick={() => setItems(items.map((x) => (x.name === s.name ? applySuggestedHue(x) : x)))}>
+                <button type="button" class={styles.warningAction} onClick={() => setItems(items.map((x) => (suggestionKey(x) === suggestionKey(s) ? applySuggestedHue(x) : x)))}>
                   Use {s.warning.suggestedHue}°
                 </button>
               </div>

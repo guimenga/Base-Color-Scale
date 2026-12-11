@@ -43,7 +43,8 @@ describe('add scales', () => {
   it('the 4 default suggestions give the fixture ramps', () => {
     const doc = docWith(['brand'])
     const picked = sug.filter((s) => s.selectedByDefault)
-    expect(picked.map((s) => s.name)).toEqual(['neutral', 'success', 'warning', 'critical'])
+    expect(picked.map((s) => s.role)).toEqual(['neutral', 'success', 'warning', 'critical'])
+    expect(picked.map((s) => s.name)).toEqual(['neutral', 'green', 'amber', 'red'])
     for (const s of picked) {
       const config = newScaleConfig(s.name, s.name, s.hex, doc.scales[0], ['brand'])
       expect(generateScale(config.params).steps.map((x) => x.hex), s.name).toEqual(scaleFromOklch(s.source).steps.map((x) => x.hex))
@@ -51,12 +52,14 @@ describe('add scales', () => {
   })
 
   it('"Use 20°" moves critical to the suggested hue and drops the warning', () => {
-    const d = sug.find((s) => s.name === 'critical')
+    const d = sug.find((s) => s.role === 'critical')
     expect(d?.warning?.message).toBe('critical is 16° from brand')
     const fixed = d ? applySuggestedHue(d) : null
     expect(fixed?.source.h).toBe(20)
     expect(fixed?.warning).toBeUndefined()
     expect(fixed?.hueFixed).toBe(true)
+    expect(fixed?.name).toBe('red')
+    expect(fixed?.role).toBe('critical')
   })
 
   it('harmony scales are unchecked by default', () => {

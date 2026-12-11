@@ -1,5 +1,5 @@
 /** Pure helpers for the list of scales: add, duplicate, move, delete (SPEC §9, R4). */
-import { oklchToRgb, rgbToHex, suggestScales, type OKLCH, type ScaleSuggestion } from '../engine/colorEngine'
+import { hueNames, oklchToRgb, rgbToHex, suggestScales, type OKLCH, type ScaleSuggestion } from '../engine/colorEngine'
 import type { PluginState, ScaleConfig } from '../types/state'
 import { areaOf } from './areas'
 import { uniqueName } from './names'
@@ -103,9 +103,32 @@ export function suggestionsFor(brand: OKLCH): Suggestion[] {
   return suggestScales(brand).map((s) => ({ ...s, hueFixed: false }))
 }
 
-/** Applies "Use 20°": same lightness and chroma at the suggested hue. */
+/** Applies "Use 20°": same lightness and chroma at the suggested hue. A status scale's color name follows the new hue. */
 export function applySuggestedHue(s: Suggestion): Suggestion {
   if (!s.warning) return s
   const source = { ...s.source, h: s.warning.suggestedHue }
-  return { name: s.name, kind: s.kind, selectedByDefault: s.selectedByDefault, source, hex: rgbToHex(oklchToRgb(source)), hueFixed: true }
+  const name = s.kind === 'status' ? hueNames(source.h)[0] : s.name
+  return { name, ...(s.role ? { role: s.role } : {}), kind: s.kind, selectedByDefault: s.selectedByDefault, source, hex: rgbToHex(oklchToRgb(source)), hueFixed: true }
+}
+
+/** A color name for a hue that no scale uses yet: the plain name, else a finer one, else numbered. */
+export function hueScaleName(h: number, taken: string[]): string {
+  const names = hueNames(h)
+  const lower = new Set(taken.map((t) => t.toLowerCase()))
+  return names.find((n) => !lower.has(n)) ?? uniqueName(names[0], taken)
+}
+
+/** Key of a suggestion in the Add scales list: its role, or its name for harmony. */
+export const suggestionKey = (s: ScaleSuggestion): string => s.role ?? s.name
+
+/** The names suggestions get when added, in order, so two of them never clash with each other or with existing scales. */
+export function suggestionNames(items: ScaleSuggestion[], taken: string[]): Record<string, string> {
+  const names = [...taken]
+  const out: Record<string, string> = {}
+  for (const s of items) {
+    const name = s.kind === 'status' ? hueScaleName(s.source.h, names) : uniqueName(s.name, names)
+    names.push(name)
+    out[suggestionKey(s)] = name
+  }
+  return out
 }

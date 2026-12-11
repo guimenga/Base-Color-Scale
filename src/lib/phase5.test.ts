@@ -30,7 +30,8 @@ function fullDoc(criticalName = 'critical'): PluginState {
   const sug = suggestionsFor(gen(brand).source.oklch).filter((s) => s.selectedByDefault)
   doc = addScales(
     doc,
-    sug.map((s, i) => newScaleConfig(`s${i}`, s.name === 'critical' ? criticalName : s.name, s.hex, brand, doc.scales.map((x) => x.name))),
+    // Named by role here, to test name matching (files from before v0.3 have scales named success, critical…).
+    sug.map((s, i) => newScaleConfig(`s${i}`, s.role === 'critical' ? criticalName : (s.role ?? s.name), s.hex, brand, doc.scales.map((x) => x.name))),
   )
   return doc
 }

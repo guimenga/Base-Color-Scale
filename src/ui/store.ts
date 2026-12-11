@@ -7,6 +7,7 @@ import { copyToPlayground, moveToLibrary, newScaleName, setArea } from '../lib/a
 import { addScales, deleteScale, duplicateScale, moveScale } from '../lib/scales'
 import { applySystemIds } from '../lib/semantic'
 import { applyVariableIds } from '../lib/variables'
+import { fillEmptySlots } from '../lib/system'
 import type { ActiveView, CanvasPrefs, InputFormat, PluginState, PreviewTab, ScaleArea, ScaleConfig, Slot, UiPrefs, VariablePrefs } from '../types/state'
 import type { RemovedStepMap, SystemIds, VariableIdMap, VariableValueMap, VariablesInfo } from '../types/variables'
 
@@ -85,7 +86,7 @@ export type Action =
   | { type: 'VARIABLES_INFO'; info: VariablesInfo }
   | { type: 'APPLY_VARIABLE_IDS'; ids: VariableIdMap; removed: RemovedStepMap; values?: VariableValueMap; system?: SystemIds }
   | { type: 'UPDATE_DOC'; update: (doc: PluginState) => PluginState }
-  | { type: 'ADD_SCALES'; configs: ScaleConfig[] }
+  | { type: 'ADD_SCALES'; configs: ScaleConfig[]; slots?: { slot: Slot; scaleId: string }[] }
   | { type: 'DUPLICATE_SCALE'; id: string; newId: string }
   | { type: 'MOVE_SCALE'; id: string; delta: -1 | 1 }
   | { type: 'DELETE_SCALE'; id: string }
@@ -196,7 +197,7 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, doc: action.update(state.doc) }
     case 'ADD_SCALES': {
       // From the System view (missing scales), stay there.
-      const doc = addScales(state.doc, action.configs)
+      const doc = fillEmptySlots(addScales(state.doc, action.configs), action.slots ?? [])
       const keep = state.doc.activeView.kind === 'system'
       return { ...state, doc: keep ? { ...doc, activeView: state.doc.activeView } : doc, local: { ...state.local, selectedStep: null } }
     }

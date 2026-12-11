@@ -310,6 +310,15 @@ export function resetAllRoles(doc: PluginState): PluginState {
   return withSystem(doc, (sys) => ({ ...sys, roles: [...cloneRoles(DEFAULT_ROLES), ...(sys.custom ?? []).map(customRoleSpec)], editedRoles: [] }))
 }
 
+/** New scales added for a role (Add scales) fill that slot, if it's empty, so roles don't depend on scale names. */
+export function fillEmptySlots(doc: PluginState, picks: { slot: Slot; scaleId: string }[]): PluginState {
+  let out = doc
+  for (const p of picks) {
+    if (resolveSlots(out)[p.slot] === null) out = setSlot(out, p.slot, p.scaleId)
+  }
+  return out
+}
+
 export function setSlot(doc: PluginState, slot: Slot, scaleId: string): PluginState {
   return withSystem(doc, (sys) => ({ ...sys, slots: { ...sys.slots, [slot]: scaleId } }))
 }

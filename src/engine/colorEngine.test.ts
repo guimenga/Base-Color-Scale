@@ -166,10 +166,13 @@ describe('generateScale — options', () => {
 describe('suggestions and roles', () => {
   const brand = generateScale({ ...DEFAULT_SCALE_PARAMS, source: BRAND })
   const sug = suggestScales(brand.source.oklch)
-  const byName = Object.fromEntries(sug.map((s) => [s.name, s]))
+  // Keyed by role: status scales are named by color since v0.3 (green, amber, red, blue).
+  const byName = Object.fromEntries(sug.map((s) => [s.role ?? s.name, s]))
 
   it('suggests neutral + status scales and flags critical near the brand hue', () => {
-    expect(sug.filter((s) => s.selectedByDefault).map((s) => s.name)).toEqual(['neutral', 'success', 'warning', 'critical'])
+    expect(sug.filter((s) => s.selectedByDefault).map((s) => s.role)).toEqual(['neutral', 'success', 'warning', 'critical'])
+    expect(sug.filter((s) => s.selectedByDefault).map((s) => s.name)).toEqual(['neutral', 'green', 'amber', 'red'])
+    expect(sug.find((s) => s.role === 'info')?.name).toBe('blue')
     expect(byName.critical.warning?.code).toBe('HUE_TOO_CLOSE_TO_BRAND')
     expect(byName.critical.warning?.suggestedHue).toBe(20)
     expect(byName.success.warning).toBeUndefined()

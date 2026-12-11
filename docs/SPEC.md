@@ -261,7 +261,7 @@ Figma links (file key `21OVMqf9G1FrfXt9fT6wGu`). With the Figma MCP connected, u
 
 ### R4 — Add scales
 - `+` opens a popover anchored to the rail (340 px wide): title "Add scales" + close; SegmentedControl Suggested · Harmony · From a color; one-line explanation ("Built from brand (43°)…").
-- **Suggested**: checkboxes with name, hue/chroma note and a mini ramp: neutral (brand hue, C 0.012), success (150°), warning (80°), critical (27°). All checked by default (`suggestScales()`).
+- **Suggested**: checkboxes with name, hue/chroma note and a mini ramp: neutral (brand hue, C 0.012), success (150°), warning (80°), critical (27°). All checked by default (`suggestScales()`). Since v0.3 status scales are named by color (green, amber, red, blue); see §14c "Primitives are named by color".
 - **Hue warning**: if a status hue is less than 20° from the brand hue, show "critical is 16° from brand" with a "Use 20°" button that applies `suggestedHue`.
 - **Harmony**: complementary, analogous ±30°, triadic ±120°, unchecked.
 - **From a color**: the same form as R1 Source.
@@ -431,6 +431,13 @@ Planned in `docs/ROADMAP.md`. Decisions from Dec 11, 2026 are marked **(decided)
 - With an info scale, the Status group gets an **info** pair built like success: info/600 · info/50 (Light), info/400 · info/950 (Dark), surface moves, 4.5:1. Variables `color/info` and `color/info-foreground`. Without one, the role is hidden and not written.
 - `info` is a built-in role name, so custom roles can't use it.
 - The sample app shows an info notice under the critical alert when the role exists.
+
+**Primitives are named by color (decided Dec 11, 2026)**
+- Role names (success, warning, critical, info) are for semantic variables only. Status suggestions are named by the color of their hue, so primitives read `color/green/500` and the semantic `color/success` aliases them.
+- Names come from `hueNames(h)` in the engine: 16 hue families (rose, red, orange, amber, yellow, lime, green, teal, cyan, sky, blue, indigo, violet, purple, magenta, pink), each with finer names. The defaults give green (150°), amber (80°), red (27°) and blue (250°). "Use 20°" renames the suggestion to its new hue.
+- If the name is taken, the next finer name of the same family is used (red → crimson → scarlet → cherry), then a number (red-2) **(decided)**.
+- Each suggestion keeps the role it's meant for, shown as "for success · 150°". Adding it fills that slot if the slot is empty, so the system doesn't depend on scale names. Matching by name (success, critical, destructive…) still works for older files.
+- Neutral keeps the name "neutral"; the first scale keeps the name you type ("brand" by default). Existing scales aren't renamed **(decided)**.
 
 ## 15. Testing and QA
 

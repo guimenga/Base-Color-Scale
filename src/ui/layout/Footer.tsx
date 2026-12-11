@@ -10,7 +10,9 @@ import { palettePayload } from '../../lib/palette'
 import { newId } from '../../lib/state'
 import { primitivesPayload, writeLabel } from '../../lib/variables'
 import type { AddPaletteHandler, WritePrimitivesHandler } from '../../types/events'
+import type { PalettePayload } from '../../types/palette'
 import { activeScale, useStore } from '../store'
+import { usePalettesModel } from '../palettesModel'
 import { pendingWrite, useVariablesModel } from '../variablesModel'
 import styles from './Panel.css'
 
@@ -59,15 +61,26 @@ function AliasPrompt({ names, onChoose }: { names: string[]; onChoose: (choice: 
 export function Footer() {
   const { state, dispatch } = useStore()
   const vars = useVariablesModel()
+  const palettes = usePalettesModel()
   const [askAliases, setAskAliases] = useState(false)
   const isNew = state.doc.activeView.kind === 'new'
   const busy = state.local.busy
+  const footerRef = useRef<HTMLElement>(null)
+  // The extra button goes away once it has done its job; keep keyboard focus in the footer.
+  const refocus = useRef(false)
+  const hasExtras = palettes.stale.length > 0 || palettes.addAll !== null
+  useEffect(() => {
+    // Wait for the write to finish (buttons are disabled meanwhile); if it failed, the extra stays and keeps focus.
+    if (busy || !refocus.current) return
+    refocus.current = false
+    if (!hasExtras) footerRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+  }, [hasExtras, busy])
 
   if (isNew) {
     const d = state.draft
     const valid = d.inputValid && parseColor(d.source) !== null && validateScaleName(d.name, state.doc.scales.map((s) => s.name)) === null
     return (
-      <footer class={styles.footer}>
+      <footer ref={footerRef} class={styles.footer}>
         <Button fullWidth disabled={!valid} onClick={() => dispatch({ type: 'CREATE_SCALE', id: newId() })}>
           Create scale
         </Button>
@@ -89,6 +102,31 @@ export function Footer() {
     dispatch({ type: 'LOCAL', patch: { busy: true } })
     emit<AddPaletteHandler>('ADD_PALETTE', payload)
   }
+
+  const sendPalettes = (payload: PalettePayload): void => {
+    if (busy || payload.scales.length === 0) return
+    refocus.current = true
+    dispatch({ type: 'LOCAL', patch: { busy: true } })
+    emit<AddPaletteHandler>('ADD_PALETTE', payload)
+  }
+
+  // SPEC 14d C/D: extra canvas actions shown above the footer buttons.
+  const n = palettes.stale.length
+  const extras =
+    n > 0 ? (
+      <div class={styles.footerExtra} role="status">
+        <span class={styles.footerExtraText}>{n === 1 ? '1 palette out of date' : `${n} palettes out of date`}</span>
+        <Button secondary disabled={busy} onClick={() => sendPalettes(palettes.updatePayload())}>
+          {n === 1 ? 'Update palette' : 'Update palettes'}
+        </Button>
+      </div>
+    ) : palettes.addAll ? (
+      <div class={styles.footerExtra}>
+        <Button secondary fullWidth disabled={busy} onClick={() => sendPalettes(palettes.addAllPayload())}>
+          Add all {palettes.addAll.length} palettes
+        </Button>
+      </div>
+    ) : null
 
   const writeVariables = (aliases: 'skip' | 'overwrite'): void => {
     setAskAliases(false)
@@ -117,7 +155,8 @@ export function Footer() {
   // Playground (SPEC 14c): canvas only, and moving the scale to Library.
   if (playground && active) {
     return (
-      <footer class={outputOpen ? styles.footer : `${styles.footer} ${styles.footerTwo}`}>
+      <footer ref={footerRef} class={outputOpen ? styles.footer : `${styles.footer} ${styles.footerTwo}`}>
+        {n > 0 ? extras : null}
         <Button secondary={!outputOpen} fullWidth disabled={busy} onClick={addPalette}>
           {paletteLabel}
         </Button>
@@ -137,7 +176,7 @@ export function Footer() {
       vars.patternError !== null || vars.scaleCount === 0 || !vars.loaded || state.doc.output.variables.collectionName.trim() === '' || label === null
     const aliasNames = vars.plan.rows.filter((r) => r.reason === 'alias').map((r) => r.name)
     return (
-      <footer class={styles.footer}>
+      <footer ref={footerRef} class={styles.footer}>
         {askAliases ? (
           <AliasPrompt names={aliasNames} onChoose={(c) => (c === 'cancel' ? setAskAliases(false) : writeVariables(c))} />
         ) : null}
@@ -155,7 +194,8 @@ export function Footer() {
   // R5: with Output › Canvas open, the palette is the main action.
   if (outputOpen) {
     return (
-      <footer class={styles.footer}>
+      <footer ref={footerRef} class={styles.footer}>
+        {extras}
         <Button fullWidth disabled={busy} onClick={addPalette}>
           {paletteLabel}
         </Button>
@@ -163,7 +203,8 @@ export function Footer() {
     )
   }
   return (
-    <footer class={`${styles.footer} ${styles.footerTwo}`}>
+    <footer ref={footerRef} class={`${styles.footer} ${styles.footerTwo}`}>
+      {extras}
       <Button secondary fullWidth disabled={busy} onClick={addPalette}>
         {paletteLabel}
       </Button>

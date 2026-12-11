@@ -48,6 +48,8 @@ export function duplicateScale(doc: PluginState, id: string, newId: string): Plu
   }
   delete copy.variableIds
   delete copy.variableValues
+  delete copy.importedFrom
+  delete copy.variableNames
   const scales = [...doc.scales.slice(0, i + 1), copy, ...doc.scales.slice(i + 1)]
   const next: PluginState = { ...doc, scales, activeView: { kind: 'scale', scaleId: newId } }
   // Playground copies never write variables.

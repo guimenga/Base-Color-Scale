@@ -78,6 +78,27 @@
   color: var(--bcs-badge-large-text);
 }
 
+.footerExtra {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.footerExtra > :only-child {
+  flex: 1;
+}
+
+.footerTwo .footerExtra {
+  margin-bottom: 0;
+}
+
+.footerExtraText {
+  color: var(--bcs-text-secondary);
+}
+
 .footerNote {
   margin: 0 0 8px;
   color: var(--bcs-text-secondary);

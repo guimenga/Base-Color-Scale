@@ -26,12 +26,11 @@ The guiding question: **where does a scale live?** That decision (v0.3) comes be
 - **Custom roles:** add roles such as accent or info to the color system, with their own semantic variables.
 - **Info scale** (added in review, Dec 11, 2026): a blue status scale and an `info` role, optional in the color system.
 
-## v0.4: Read existing colors
-- **Import:** turn this file's existing color collections (not only ones the plugin made) into Library scales, fitting lightness, chroma and hue curves to the colors.
-- **Linked palettes:** for a scale tied to variables, "Add palette to file" is replaced by a palette that updates when the scale or its variables change.
-- **Palette placement** (requested Dec 11, 2026): new palettes never overlap earlier ones. The first palette creates an auto-layout frame ("Palettes"), and later palettes are added to it.
-  - Open: should the frame be found again by name or by an id the plugin stores? And what happens when the user moves a palette out of it?
-- **Add all palettes at once** (requested Dec 11, 2026): with 2 or more scales and no palette in the file yet, offer "Add all N palettes" in one step (one undo step), placed in the same frame. Output → Canvas → "All Library scales" already does this; the new part is offering it when it's useful.
+## v0.4: Read existing colors (built per SPEC §14d, in review)
+- **Import:** turn this file's existing color collections (not only ones the plugin made) into Library scales, fitting lightness, chroma and hue curves to the colors. Imported scales write back to their own collection.
+- **Linked palettes:** each palette remembers what it showed; out-of-date palettes are flagged and rebuilt in place with "Update palettes" (manual, not live).
+- **Palette placement** (requested Dec 11, 2026): new palettes go into one auto-layout frame ("Palettes"), found by plugin data, so they never overlap.
+- **Add all palettes at once** (requested Dec 11, 2026): with 2 or more Library scales and no palette on the page yet, "Add all N palettes" adds them in one undo step.
 
 ## v0.5: Handoff
 - **Export:** tokens JSON (W3C design-token format), CSS custom properties and Tailwind config, copied from the plugin.

@@ -37,6 +37,15 @@ export interface PaletteScale {
   subtitle: string
   cards: PaletteCard[]
   grid: PaletteGrid | null
+  /** Short hash of everything the palette shows (v0.4), stored on the frame to tell when it's out of date. */
+  fingerprint: string
+}
+
+/** A palette frame from this plugin on the current page (v0.4). */
+export interface PaletteOnPage {
+  scaleId: string
+  /** Null for palettes made before v0.4 (no fingerprint stored). */
+  fingerprint: string | null
 }
 
 export interface PalettePayload {

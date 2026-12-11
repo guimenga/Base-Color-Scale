@@ -4,9 +4,12 @@
  */
 import { rgbToHex, type RGB } from '../engine/colorEngine'
 import type { OperationResult } from '../types/events'
-import type { PaletteCard, PaletteGrid, PalettePayload, PaletteScale } from '../types/palette'
+import type { PaletteCard, PaletteGrid, PaletteOnPage, PalettePayload, PaletteScale } from '../types/palette'
 
 const PALETTE_KEY = 'bcs:palette'
+const FINGERPRINT_KEY = 'bcs:palette-fp'
+/** The page's "Palettes" frame (v0.4): new palettes are added to it so they never overlap. */
+const CONTAINER_KEY = 'bcs:palettes'
 const CARD_WIDTH = 120
 const BLOCK_HEIGHT = 80
 const GAP = 12
@@ -173,6 +176,7 @@ async function fillPalette(frame: FrameNode, scale: PaletteScale, payload: Palet
   frame.cornerRadius = 16
   frame.fills = [solid(WHITE)]
   frame.setPluginData(PALETTE_KEY, scale.scaleId)
+  frame.setPluginData(FINGERPRINT_KEY, scale.fingerprint)
 
   const header = stack('Header', 'VERTICAL', 4)
   header.appendChild(text(scale.name, fonts.semibold, 20, TEXT, 'Name'))
@@ -192,9 +196,37 @@ async function fillPalette(frame: FrameNode, scale: PaletteScale, payload: Palet
   if (scale.grid) frame.appendChild(contrastGrid(scale.grid, fonts))
 }
 
-function findPalette(scaleId: string): FrameNode | null {
+/** The plugin's palettes on the current page, with the fingerprint each was drawn with. */
+export function listPalettes(): PaletteOnPage[] {
+  return figma.currentPage
+    .findAllWithCriteria({ types: ['FRAME'], pluginData: { keys: [PALETTE_KEY] } })
+    .map((f) => ({ scaleId: f.getPluginData(PALETTE_KEY), fingerprint: f.getPluginData(FINGERPRINT_KEY) || null }))
+}
+
+/** The page's Palettes frame: found by plugin data (renaming it is safe), else created at the viewport center. */
+function paletteContainer(): FrameNode {
+  const found = figma.currentPage.findAllWithCriteria({ types: ['FRAME'], pluginData: { keys: [CONTAINER_KEY] } })[0]
+  if (found) return found
+  const c = figma.createFrame()
+  c.name = 'Palettes'
+  c.layoutMode = 'VERTICAL'
+  c.primaryAxisSizingMode = 'AUTO'
+  c.counterAxisSizingMode = 'AUTO'
+  c.itemSpacing = 80
+  c.fills = []
+  c.clipsContent = false
+  c.setPluginData(CONTAINER_KEY, '1')
+  figma.currentPage.appendChild(c)
+  const center = figma.viewport.center
+  c.x = Math.round(center.x)
+  c.y = Math.round(center.y)
+  return c
+}
+
+/** Every palette frame of a scale on the current page (copies included, so "Update palettes" leaves none stale). */
+function findPalettes(scaleId: string): FrameNode[] {
   const frames = figma.currentPage.findAllWithCriteria({ types: ['FRAME'], pluginData: { keys: [PALETTE_KEY] } })
-  return frames.find((f) => f.getPluginData(PALETTE_KEY) === scaleId) ?? null
+  return frames.filter((f) => f.getPluginData(PALETTE_KEY) === scaleId)
 }
 
 export async function addPalette(payload: PalettePayload): Promise<OperationResult> {
@@ -205,29 +237,20 @@ export async function addPalette(payload: PalettePayload): Promise<OperationResu
   const updated: FrameNode[] = []
 
   for (const scale of payload.scales) {
-    const existing = payload.replaceExisting ? findPalette(scale.scaleId) : null
-    if (existing) {
-      // "Replace existing" is checked: the user asked for this frame's contents to be rebuilt.
-      for (const child of [...existing.children]) child.remove()
-      await fillPalette(existing, scale, payload, fonts, local)
-      updated.push(existing)
+    const existing = payload.replaceExisting ? findPalettes(scale.scaleId) : []
+    if (existing.length > 0) {
+      // "Replace existing" or "Update palettes": the user asked for these frames' contents to be rebuilt.
+      for (const frame of existing) {
+        for (const child of [...frame.children]) child.remove()
+        await fillPalette(frame, scale, payload, fonts, local)
+        updated.push(frame)
+      }
     } else {
+      // New palettes go into the page's Palettes frame, after the ones already there (SPEC 14d B).
       const frame = figma.createFrame()
-      figma.currentPage.appendChild(frame)
+      paletteContainer().appendChild(frame)
       await fillPalette(frame, scale, payload, fonts, local)
       added.push(frame)
-    }
-  }
-
-  // New frames go side by side, centered in the viewport.
-  if (added.length > 0) {
-    const total = added.reduce((w, f) => w + f.width, 0) + (added.length - 1) * 40
-    const center = figma.viewport.center
-    let x = center.x - total / 2
-    for (const f of added) {
-      f.x = Math.round(x)
-      f.y = Math.round(center.y - f.height / 2)
-      x += f.width + 40
     }
   }
 

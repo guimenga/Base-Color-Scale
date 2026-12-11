@@ -8,6 +8,7 @@ import { addScales, deleteScale, duplicateScale, moveScale } from '../lib/scales
 import { applySystemIds } from '../lib/semantic'
 import { applyVariableIds } from '../lib/variables'
 import { fillEmptySlots } from '../lib/system'
+import type { PaletteOnPage } from '../types/palette'
 import type { ActiveView, CanvasPrefs, InputFormat, PluginState, PreviewTab, ScaleArea, ScaleConfig, Slot, UiPrefs, VariablePrefs } from '../types/state'
 import type { RemovedStepMap, SystemIds, VariableIdMap, VariableValueMap, VariablesInfo } from '../types/variables'
 
@@ -45,6 +46,8 @@ export interface LocalState {
   busy: boolean
   /** Local variables in the file; null until the main thread has answered. */
   variables: VariablesInfo | null
+  /** The plugin's palettes on the current page (v0.4); null until the main thread reports. */
+  palettes: PaletteOnPage[] | null
   /** Scale waiting for the delete confirmation. */
   deleting: string | null
   /** Role open in the pair editor (R8); its uses are highlighted in the UI preview. */
@@ -84,6 +87,7 @@ export type Action =
   | { type: 'COPY_TO_PLAYGROUND'; id: string; newId: string }
   | { type: 'SET_VARIABLES'; patch: Partial<VariablePrefs> }
   | { type: 'VARIABLES_INFO'; info: VariablesInfo }
+  | { type: 'PALETTES_INFO'; palettes: PaletteOnPage[] }
   | { type: 'APPLY_VARIABLE_IDS'; ids: VariableIdMap; removed: RemovedStepMap; values?: VariableValueMap; system?: SystemIds }
   | { type: 'UPDATE_DOC'; update: (doc: PluginState) => PluginState }
   | { type: 'ADD_SCALES'; configs: ScaleConfig[]; slots?: { slot: Slot; scaleId: string }[] }
@@ -107,6 +111,7 @@ export function initialAppState(): AppState {
       replaceExisting: true,
       busy: false,
       variables: null,
+      palettes: null,
       deleting: null,
       selectedRole: null,
       modeLimit: false,
@@ -189,6 +194,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, local: { ...state.local, ...action.patch } }
     case 'SET_VARIABLES':
       return { ...state, doc: { ...state.doc, output: { ...state.doc.output, variables: { ...state.doc.output.variables, ...action.patch } } } }
+    case 'PALETTES_INFO':
+      return { ...state, local: { ...state.local, palettes: action.palettes } }
     case 'VARIABLES_INFO':
       return { ...state, local: { ...state.local, variables: action.info } }
     case 'APPLY_VARIABLE_IDS':

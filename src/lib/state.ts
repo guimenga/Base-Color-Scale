@@ -142,6 +142,14 @@ function readScale(v: unknown): ScaleConfig | null {
     scale.variableValues = values
   }
   if (v.area === 'playground') scale.area = 'playground'
+  if (isObj(v.importedFrom) && isStr(v.importedFrom.collectionId) && isStr(v.importedFrom.group)) {
+    scale.importedFrom = { collectionId: v.importedFrom.collectionId, group: v.importedFrom.group }
+  }
+  if (isObj(v.variableNames)) {
+    const names: Record<string, string> = {}
+    for (const [k, n] of Object.entries(v.variableNames)) if (isStr(n)) names[k] = n
+    scale.variableNames = names
+  }
   return scale
 }
 

@@ -55,5 +55,7 @@ export function copyToPlayground(doc: PluginState, id: string, newId: string): P
   }
   delete copy.variableIds
   delete copy.variableValues
+  delete copy.importedFrom
+  delete copy.variableNames
   return { ...doc, scales: [...doc.scales, copy], activeView: { kind: 'scale', scaleId: newId }, ui: { ...doc.ui, area: 'playground' } }
 }

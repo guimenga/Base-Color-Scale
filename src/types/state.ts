@@ -28,6 +28,10 @@ export interface ScaleConfig {
   variableValues?: Record<string, string>
   /** Missing means Library (scales from before v0.3). */
   area?: ScaleArea
+  /** Imported from existing variables (v0.4): writes go back to this collection, in place. */
+  importedFrom?: { collectionId: string; group: string }
+  /** Step name → existing variable name, for imported scales (names that don't follow the plugin's pattern). */
+  variableNames?: Record<string, string>
 }
 
 /** The scales the roles are built from (SPEC §13). info is optional (v0.3). */

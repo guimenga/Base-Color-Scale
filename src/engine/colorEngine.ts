@@ -398,6 +398,90 @@ export function generateScale(params: ScaleParams): ScaleResult {
   return { steps, source: { rgb: srcRgb, hex: rgbToHex(srcRgb), oklch: src }, pinIndex: k, warnings }
 }
 
+// ---------------------------------------------------------------------------
+// Fitting a scale to existing colors (v0.4 import)
+// ---------------------------------------------------------------------------
+
+/** Distance in OKLab, ×100 (1 ≈ a just-noticeable difference). */
+export function deltaEOk(a: OKLCH, b: OKLCH): number {
+  const ar = (a.h * Math.PI) / 180
+  const br = (b.h * Math.PI) / 180
+  const da = a.c * Math.cos(ar) - b.c * Math.cos(br)
+  const db = a.c * Math.sin(ar) - b.c * Math.sin(br)
+  return Math.hypot(a.l - b.l, da, db) * 100
+}
+
+export interface FitResult {
+  params: ScaleParams
+  /** Largest difference between the fitted curves and the colors, before step overrides (ΔE OK ×100). */
+  curveError: number
+  /** Steps kept exactly as given with a step override (the curves alone don't give the same hex). */
+  adjusted: number
+}
+
+const LIGHTNESS_CURVES: LightnessCurve[] = ['linear', 'ease-in', 'ease-out', 'ease-in-out']
+const CHROMA_CURVES: ChromaCurve[] = ['smooth', 'linear', 'flat']
+const FLOORS = [0, 0.05, 0.1, 0.12, 0.15, 0.2, 0.3, 0.4, 0.5, 0.65, 0.8]
+
+/**
+ * Scale params that reproduce existing colors (3–20, lightest first): curve presets with the
+ * smallest error, pinned on the most saturated color, then a step override wherever the curves
+ * don't give the same hex, so the scale matches the colors exactly.
+ */
+export function fitScale(colors: { name: string; hex: string }[]): FitResult {
+  if (colors.length < 3 || colors.length > 20) throw new Error(`fitScale needs 3–20 colors, got ${colors.length}`)
+  const rgbs = colors.map((c) => {
+    const rgb = parseColor(c.hex)
+    if (!rgb) throw new Error(`Invalid color: ${c.hex}`)
+    return rgb
+  })
+  const hexes = rgbs.map(rgbToHex)
+  const oks = rgbs.map(rgbToOklch)
+  const n = oks.length
+  const names = colors.map((c) => c.name)
+  const preset = stepNames(11, '50-950')
+  const naming: ScaleParams['naming'] = n === 11 && names.every((x, i) => x === preset[i]) ? '50-950' : names
+
+  const chromatic = oks.some((o) => o.c >= 0.02)
+  const k = chromatic ? oks.reduce((best, o, i) => (o.c > oks[best].c ? i : best), 0) : Math.floor((n - 1) / 2)
+  const src = oks[k]
+  const t = (i: number): number => i / (n - 1)
+  // Hue shift: least squares on hue differences from the source, weighted by chroma (gray steps have no reliable hue).
+  let num = 0
+  let den = 0
+  if (chromatic) {
+    oks.forEach((o, i) => {
+      const w = Math.min(1, o.c / 0.05)
+      const x = t(i) - t(k)
+      num += w * hueDelta(src.h, o.h) * x
+      den += w * x * x
+    })
+  }
+  const hueShift = den > 1e-9 ? Math.round((num / den) * 10) / 10 : 0
+
+  const base: Omit<ScaleParams, 'lightness' | 'chroma'> = { source: hexes[k], steps: n, naming, pinMode: 'pin', pinStep: k, hueShift }
+  let best: { params: ScaleParams; error: number } | null = null
+  for (const curve of LIGHTNESS_CURVES) {
+    for (const cc of CHROMA_CURVES) {
+      for (const floor of cc === 'flat' ? [0] : FLOORS) {
+        const params: ScaleParams = { ...base, lightness: { max: oks[0].l, min: oks[n - 1].l, curve }, chroma: { curve: cc, floor } }
+        const steps = generateScale(params).steps
+        const error = steps.reduce((sum, st, i) => sum + deltaEOk(st.oklch, oks[i]) ** 2, 0)
+        if (!best || error < best.error) best = { params, error }
+      }
+    }
+  }
+  if (!best) throw new Error('fitScale found no candidate')
+  const fitted = generateScale(best.params).steps
+  const curveError = Math.max(...fitted.map((st, i) => deltaEOk(st.oklch, oks[i])))
+  const overrides: Record<number, StepOverride> = {}
+  fitted.forEach((st, i) => {
+    if (st.hex !== hexes[i]) overrides[i] = { l: oks[i].l, c: oks[i].c, h: oks[i].h }
+  })
+  const params: ScaleParams = Object.keys(overrides).length > 0 ? { ...best.params, overrides } : best.params
+  return { params, curveError, adjusted: Object.keys(overrides).length }
+}
+
 /** Convenience: a scale from an OKLCH source with default params. */
 export function scaleFromOklch(source: OKLCH, overrides: Partial<Omit<ScaleParams, 'source'>> = {}): ScaleResult {
   return generateScale({ ...DEFAULT_SCALE_PARAMS, ...overrides, source: rgbToHex(oklchToRgb(source)) })

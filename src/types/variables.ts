@@ -22,6 +22,8 @@ export interface FileCollection {
   id: string
   name: string
   modes: { modeId: string; name: string }[]
+  /** Figma's default mode (v0.4); older payloads fall back to the first mode. */
+  defaultModeId?: string
 }
 
 /** Local collections and variables only (library collections are not listed). */
@@ -49,6 +51,8 @@ export interface PlanRow {
   variableId?: string
   /** What an update changes: "name", "value", "publishing", "scopes", "code syntax". */
   changes: string[]
+  /** Imported scales (v0.4): the collection the row is written to, instead of the plan's collection. */
+  collectionId?: string
 }
 
 export interface RemovedGroup {
@@ -78,6 +82,11 @@ export interface PrimitiveItem {
   write: boolean
   /** The user chose to replace an alias value. */
   overwriteAlias?: boolean
+  /**
+   * Imported scales (v0.4): write into this collection instead of the payload's, set only its
+   * default mode, and leave scopes, publishing and code syntax as they are.
+   */
+  inPlace?: { collectionId: string }
 }
 
 export interface PrimitivesPayload {

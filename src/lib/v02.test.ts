@@ -77,7 +77,7 @@ describe('variables sync status (SPEC 14b)', () => {
   it('flags a variable that became an alias', () => {
     const rows = variableDrift([{ config: withRecords, result }], info({ kind: 'alias', id: 'x' }), target)
     expect(rows[0].current).toBeNull()
-    expect(driftPayload(rows, target, defaultState().output.variables, defaultState()).items[0]).toMatchObject({ overwriteAlias: true, write: true, variableId: 'v500' })
+    expect(driftPayload(rows, target, defaultState().output.variables, defaultState())?.items[0]).toMatchObject({ overwriteAlias: true, write: true, variableId: 'v500' })
   })
 
   it('ignores scales without records and values that already match the plugin', () => {

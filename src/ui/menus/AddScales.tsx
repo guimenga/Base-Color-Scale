@@ -3,8 +3,9 @@ import { emit, once } from '@create-figma-plugin/utilities'
 import { h } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 
-import { generateScale, parseColor, rgbToHex, type RGB, type SuggestionRole } from '../../engine/colorEngine'
+import { generateScale, parseColor, rgbToHex, type FitResult, type RGB, type ScaleStep, type SuggestionRole } from '../../engine/colorEngine'
 import { colorInputText } from '../../lib/format'
+import { findImportGroups, fitGroup, importScale } from '../../lib/import'
 import { nameErrorMessage, uniqueName, validateScaleName } from '../../lib/names'
 import { applySuggestedHue, newScaleConfig, suggestionKey, suggestionNames, suggestionsFor, type Suggestion } from '../../lib/scales'
 import { newId } from '../../lib/state'
@@ -12,16 +13,18 @@ import type { ReadSelectionColorHandler, SelectionColorHandler } from '../../typ
 import type { InputFormat, ScaleConfig } from '../../types/state'
 import { ColorField } from '../components/ColorField'
 import { MiniRamp } from '../components/MiniRamp'
+import { ImportList } from './ImportList'
 import panel from '../panel/panel.css'
 import { useStore } from '../store'
 import styles from './addScales.css'
 
-type Tab = 'suggested' | 'harmony' | 'color'
+type Tab = 'suggested' | 'harmony' | 'color' | 'variables'
 
 const TABS = [
   { value: 'suggested', children: 'Suggested' },
   { value: 'harmony', children: 'Harmony' },
-  { value: 'color', children: 'From a color' },
+  { value: 'color', children: 'Color' },
+  { value: 'variables', children: 'Variables' },
 ]
 
 const FORMATS = [
@@ -87,7 +90,12 @@ export function AddScales({ template, top, only, onClose }: AddScalesProps) {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
-    setY(Math.max(8, Math.min(top, window.innerHeight - el.offsetHeight - 8)))
+    const fit = (): void => setY(Math.max(8, Math.min(top, window.innerHeight - el.offsetHeight - 8)))
+    fit()
+    // Content can grow without a tab change (e.g. "Not listed" opened): keep the footer on screen.
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
   }, [top, tab])
 
   useEffect(() => {
@@ -99,6 +107,21 @@ export function AddScales({ template, top, only, onClose }: AddScalesProps) {
     return () => window.removeEventListener('pointerdown', down, true)
   }, [])
 
+  // From variables (v0.4): groups in this file's collections, fitted only once the tab is open.
+  const info = state.local.variables
+  const groups = useMemo(() => (tab === 'variables' && info ? findImportGroups(info, state.doc) : null), [tab, info, state.doc])
+  const fits = useMemo(() => {
+    const out: Record<string, { fit: FitResult; steps: ScaleStep[] }> = {}
+    for (const g of groups ?? []) {
+      if (g.skip) continue
+      const fit = fitGroup(g)
+      out[g.key] = { fit, steps: generateScale(fit.params).steps }
+    }
+    return out
+  }, [groups])
+  const [imports, setImports] = useState<Record<string, boolean>>({})
+  const importPicked = (groups ?? []).filter((g) => !g.skip && imports[g.key])
+
   const shown = items.filter((s) => (tab === 'harmony' ? s.kind === 'harmony' : s.kind !== 'harmony'))
   const picked = shown.filter((s) => checked[suggestionKey(s)])
   /** Names the shown suggestions get, unique against existing scales and each other. */
@@ -108,7 +131,14 @@ export function AddScales({ template, top, only, onClose }: AddScalesProps) {
   const add = (): void => {
     const configs: ScaleConfig[] = []
     const slots: { slot: SuggestionRole; scaleId: string }[] = []
-    if (tab === 'color') {
+    if (tab === 'variables') {
+      const used = [...taken]
+      for (const g of importPicked) {
+        const c = importScale(g, newId(), used, fits[g.key]?.fit)
+        used.push(c.name)
+        configs.push(c)
+      }
+    } else if (tab === 'color') {
       if (nameError || !colorValid) return
       const c = newScaleConfig(newId(), name, colorText.trim(), template, taken)
       configs.push({ ...c, inputFormat: format, params: { ...c.params, pinMode: hueOnly ? 'hue' : 'pin' } })
@@ -138,8 +168,9 @@ export function AddScales({ template, top, only, onClose }: AddScalesProps) {
     emit<ReadSelectionColorHandler>('READ_SELECTION_COLOR')
   }
 
-  const label = tab === 'color' ? 'Add scale' : picked.length === 1 ? 'Add 1 scale' : `Add ${picked.length} scales`
-  const disabled = tab === 'color' ? nameError !== null || !colorValid : picked.length === 0
+  const count = tab === 'variables' ? importPicked.length : picked.length
+  const label = tab === 'color' ? 'Add scale' : tab === 'variables' ? (count === 1 ? 'Import 1 scale' : `Import ${count} scales`) : count === 1 ? 'Add 1 scale' : `Add ${count} scales`
+  const disabled = tab === 'color' ? nameError !== null || !colorValid : count === 0
 
   return (
     <div
@@ -168,7 +199,9 @@ export function AddScales({ template, top, only, onClose }: AddScalesProps) {
         <SegmentedControl options={TABS} value={tab} onValueChange={(v: string) => setTab(v as Tab)} />
       </div>
 
-      {tab === 'color' ? (
+      {tab === 'variables' ? (
+        <ImportList groups={groups} fits={fits} checked={imports} onToggle={(key, v) => setImports({ ...imports, [key]: v })} />
+      ) : tab === 'color' ? (
         <div class={styles.form}>
           <div class={panel.field}>
             <label class={panel.label} for="add-name">

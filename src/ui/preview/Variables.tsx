@@ -60,10 +60,11 @@ function DriftNotice({ rows }: { rows: DriftRow[] }) {
   const n = rows.length
   const plural = n === 1 ? 'variable' : 'variables'
   const rewrite = (): void => {
-    if (!target || state.local.busy) return
+    const payload = driftPayload(rows, target, state.doc.output.variables, state.doc)
+    if (!payload || state.local.busy) return
     pendingWrite.state = state.doc
     dispatch({ type: 'LOCAL', patch: { busy: true } })
-    emit<WritePrimitivesHandler>('WRITE_PRIMITIVES', driftPayload(rows, target, state.doc.output.variables, state.doc))
+    emit<WritePrimitivesHandler>('WRITE_PRIMITIVES', payload)
   }
   return (
     <div class={styles.drift} role="region" aria-labelledby="drift-title">
@@ -111,6 +112,12 @@ export function VariablesPreview() {
   const drift = useDrift()
   const changed = new Set(drift.rows.map((r) => r.variableId))
   const [group, setGroup] = useState<string | null>(null)
+  const { state } = useStore()
+  // Imported scales (v0.4) write to their own collections; list those next to the plugin's.
+  const ownCounts = new Map<string, number>()
+  for (const r of plan.rows) if (r.collectionId) ownCounts.set(r.collectionId, (ownCounts.get(r.collectionId) ?? 0) + 1)
+  const mainCount = plan.rows.length - [...ownCounts.values()].reduce((a, b) => a + b, 0)
+  const collectionName = (id: string): string => state.local.variables?.collections.find((c) => c.id === id)?.name ?? 'Imported'
 
   const groups = new Map<string, PlanRow[]>()
   for (const r of plan.rows) groups.set(groupOf(r.name), [...(groups.get(groupOf(r.name)) ?? []), r])
@@ -131,13 +138,21 @@ export function VariablesPreview() {
       <div class={styles.body}>
         <nav class={styles.side} aria-label="Collections and groups">
           <h3 class={styles.sideTitle}>Collections</h3>
-          <div class={cx(styles.sideItem, styles.sideItemOn)}>
-            <span>
-              {plan.collection.name}
-              {target ? null : <span class={styles.muted}> (new)</span>}
-            </span>
-            <span class={styles.count}>{plan.rows.length}</span>
-          </div>
+          {mainCount > 0 || ownCounts.size === 0 ? (
+            <div class={cx(styles.sideItem, styles.sideItemOn)}>
+              <span>
+                {plan.collection.name}
+                {target ? null : <span class={styles.muted}> (new)</span>}
+              </span>
+              <span class={styles.count}>{mainCount}</span>
+            </div>
+          ) : null}
+          {[...ownCounts.entries()].map(([id, n]) => (
+            <div key={id} class={cx(styles.sideItem, styles.sideItemOn)} title="Imported scales are written back to their own collection">
+              <span>{collectionName(id)}</span>
+              <span class={styles.count}>{n}</span>
+            </div>
+          ))}
           <div class={cx(styles.sideItem, styles.sideItemOff)} title="Created with the color system">
             <span>Semantic</span>
             <span>—</span>

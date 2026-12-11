@@ -439,6 +439,61 @@ Planned in `docs/ROADMAP.md`. Decisions from Dec 11, 2026 are marked **(decided)
 - Each suggestion keeps the role it's meant for, shown as "for success · 150°". Adding it fills that slot if the slot is empty, so the system doesn't depend on scale names. Matching by name (success, critical, destructive…) still works for older files.
 - Neutral keeps the name "neutral"; the first scale keeps the name you type ("brand" by default). Existing scales aren't renamed **(decided)**.
 
+## 14d. v0.4: Read existing colors, and palettes on the canvas
+
+Status: **built, in review** (Dec 11, 2026). Built without mocks (decided). The **(proposed)** answers were approved as written, except where noted under "As built" below.
+
+**A. Import existing colors as Library scales**
+- Entry: Add scales gets a fourth tab, **From variables**. It lists color groups found in this file's local collections. The UI already has every local variable (`VARIABLES_INFO`), so finding and fitting happen in the UI; nothing is read again.
+- A **group** is a set of COLOR variables in one collection that share a path prefix, e.g. `color/blue/50…950` → group `color/blue`, steps `50…950`. A group is listed when it has 3–20 variables with plain color values in the collection's default mode.
+- Not listed, with a one-line reason: groups that are mostly aliases (semantic collections), groups already linked to a scale, and groups with fewer than 3 or more than 20 colors. Library collections from other files are out of scope (read-only, see ROADMAP).
+- Each row: checkbox, group name, collection, step count, a mini ramp of the actual colors, and a fit note ("exact" or "exact · 3 steps adjusted").
+- **Fitting** (new engine function `fitScale`, pure): steps are ordered by name when the names are numbers (50, 100…), else in Figma's order, and lightest first. The fit picks the step count and names from the group, lightness max/min from the lightest and darkest colors, the lightness and chroma curve presets with the smallest error, chroma peak from the most saturated step, and the hue shift from the lightest to the darkest hue. Source: the most saturated step, pinned there.
+- **Exact match (proposed):** after the fit, any step more than ΔE 0.5 (OKLab ×100) from the original gets a step override with the original color, so the scale reproduces the file's colors exactly. The fit note counts those steps. The curves stay editable; editing them moves the non-overridden steps.
+- Names: the group's last path segment (`blue`), made unique like any scale name.
+- **Link (proposed):** an imported scale is linked to the existing variables by id (`variableIds`, `variableValues`), so sync status works at once. Writing it later updates those variables **in place**: same collection, same names, same ids, even if they don't follow the plugin's name pattern. Steps added later (e.g. going from 9 to 11 steps) are created next to them with the same naming.
+- Nothing is written to the file by importing; it only adds scales to the plugin's state.
+
+**B. Palette placement: one "Palettes" frame**
+- The first palette created on a page also creates a frame named **Palettes**: auto-layout, **vertical, 80 px gap, hugging its content (proposed)**, transparent, placed at the viewport center. The palette goes inside it.
+- Later palettes on that page are appended to it, in the order of the rail. "Replace existing" rebuilds a palette in place, wherever it is.
+- The frame is found by plugin data, not by name, so renaming it is safe. If it was deleted, the next palette creates a new one. A palette dragged out of it is left where it is (it's still found for "Replace existing") **(proposed)**.
+- After adding, the new palettes are selected and scrolled into view, as now. One undo step.
+
+**C. Add all palettes at once**
+- When Library has **2 or more scales** and the current page has **no palette** from this plugin, the footer of a scale shows **Add all N palettes** next to "Add palette to file" **(proposed: a second button, not a banner)**. It adds every Library scale's palette in one step (one undo step), into the Palettes frame, with the Canvas options in use.
+- After that, the button goes away and "All Library scales" in Canvas options keeps doing the same job. Playground keeps its own "Add palette to file".
+- Checking for palettes reads only the current page (plugin data on its frames), so it stays fast under `dynamic-page`.
+
+**D. Linked palettes (updates, not live)**
+- Swatch fills bound to variables already follow the variables. What goes stale is the rest: hex labels, contrast ratios, a step added or removed.
+- Each palette frame stores the scale id and a short **fingerprint** of what it shows (step names and hex values, plus the label options). When a palette's fingerprint differs from the scale's current one, the plugin marks it **out of date (proposed: a dot on the Output row and a line "2 palettes out of date")** with **Update palettes**, which rebuilds them in place in one undo step.
+- Not automatic **(proposed)**: rebuilding on every edit would add an undo step per change and redraw while you drag curves. The check runs on plugin focus and after each change, like variables sync.
+- Only palettes on the current page are checked.
+
+**Data model**
+- `ScaleConfig.importedFrom?: { collectionId: string; group: string }` (shown in the scale's subtitle: "from Primitives · color/blue").
+- `ScaleConfig.variableNames?: Record<string, string>`: step → existing variable name, for imported scales whose names don't follow the pattern.
+- Plugin data on frames: `bcs:palette` = scale id (exists), `bcs:palette-fp` = fingerprint, `bcs:palettes` on the Palettes frame.
+
+**Build order**
+1. Engine: `fitScale(colors)` with fixtures (a Tailwind-like 11-step ramp, a 9-step ramp, unordered names, a gray, a ramp with one off step).
+2. Import: group finder, From variables tab, linked writes in place, tests.
+3. Palettes frame and Add all palettes (main thread + footer), tests for the payload and the "no palette yet" check.
+4. Fingerprints and Update palettes.
+5. Tests, build, harness check in both themes, keyboard pass, CHANGELOG, commit, review.
+
+**As built** (differences from the text above)
+- Fitting keeps every color **exact**: where the generated step differs from the file at all, the step gets an override (shown as "N steps set by hand"), not only past ΔE 0.5. That keeps "nothing written until you edit" true.
+- The out-of-date mark is text on the Output row ("· 2 out of date") rather than a dot, so it's readable without color. The footer shows "2 palettes out of date" with **Update palettes**.
+- "Update palettes" rebuilds every copy of a stale palette on the page. Palettes made before v0.4 have no fingerprint and are never flagged.
+- The subtitle reads "from {collection}" only; the group path is in the import row's tooltip.
+- The Add scales tabs are now "Suggested", "Harmony", "Color", "Variables" (shorter, so four fit at the minimum width).
+
+**Open questions**
+- Import: should the imported scale also be **checked for variables** right away? (Proposed: yes, since it's already linked; nothing is written until "Add to library".)
+- Import: what about groups whose values differ between modes (e.g. a Light/Dark primitives collection)? (Proposed: import the default mode only and say so in the row note.)
+
 ## 15. Testing and QA
 
 - **Unit (Vitest):** `colorEngine.test.ts` (given) + `tokens.test.ts` (UI token contrast) + tests for name validation, pattern parsing, state migration and variable matching (pure helpers).

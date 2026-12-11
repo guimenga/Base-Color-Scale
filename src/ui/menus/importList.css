@@ -1,0 +1,67 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.intro,
+.empty {
+  margin: 0;
+  color: var(--bcs-text-secondary);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 88px;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.note {
+  grid-column: 1 / -1;
+  padding-left: 24px;
+  color: var(--bcs-text-secondary);
+}
+
+.skipped summary {
+  cursor: pointer;
+  color: var(--bcs-text-secondary);
+}
+
+.skipped summary:focus-visible {
+  outline: 2px solid var(--bcs-focus);
+  outline-offset: 2px;
+}
+
+.skipList {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skipList li {
+  display: flex;
+  flex-direction: column;
+}
+
+.skipList .note {
+  padding-left: 0;
+}
+
+.skipName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

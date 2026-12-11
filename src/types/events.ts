@@ -1,6 +1,6 @@
 import type { EventHandler } from '@create-figma-plugin/utilities'
 
-import type { PalettePayload } from './palette'
+import type { PaletteOnPage, PalettePayload } from './palette'
 import type { PluginState, WindowSize } from './state'
 import type { DeleteVariablesPayload, PrimitivesPayload, RemovedStepMap, SemanticPayload, SystemIds, VariableIdMap, VariableValueMap, VariablesInfo } from './variables'
 
@@ -103,6 +103,17 @@ export interface NotifyHandler extends EventHandler {
 export interface AddPaletteHandler extends EventHandler {
   name: 'ADD_PALETTE'
   handler: (payload: PalettePayload) => void
+}
+
+/** The plugin's palettes on the current page (v0.4): sent on start, after palette writes, on page change and on request. */
+export interface PalettesInfoHandler extends EventHandler {
+  name: 'PALETTES_INFO'
+  handler: (palettes: PaletteOnPage[]) => void
+}
+
+export interface ReadPalettesHandler extends EventHandler {
+  name: 'READ_PALETTES'
+  handler: () => void
 }
 
 export interface ReadVariablesHandler extends EventHandler {

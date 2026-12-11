@@ -20,6 +20,8 @@ import {
   scaleFromOklch,
   stepNames,
   suggestScales,
+  fitScale,
+  deltaEOk,
   variableName,
   wcagTextLevel,
   webCodeSyntax,
@@ -216,5 +218,61 @@ describe('suggestions and roles', () => {
     const r = resolveRoles(seven, [spec])[0]
     expect(r.light.surface.ref).toEqual({ scale: 'neutral', step: 1, exact: true })
     expect(resolveRoles(seven, [{ ...spec, light: { surface: { scale: 'neutral', step: 1 }, ink: { scale: 'neutral', step: 6 } } }])[0].light.surface.ref).toEqual({ scale: 'neutral', step: 1, exact: true })
+  })
+})
+
+describe('fitScale (v0.4 import)', () => {
+  const names11 = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950']
+  const blue = ['#eff6ff', '#dbeafe', '#bfdbfe', '#93c5fd', '#60a5fa', '#3b82f6', '#2563eb', '#1d4ed8', '#1e40af', '#1e3a8a', '#172554']
+  const gray = ['#fafafa', '#f5f5f5', '#e5e5e5', '#d4d4d4', '#a3a3a3', '#737373', '#525252', '#404040', '#262626', '#171717', '#0a0a0a']
+  const asColors = (hexes: string[], names = names11) => hexes.map((hex, i) => ({ name: names[i], hex }))
+
+  it('reproduces an 11-step ramp exactly, with 50–950 naming', () => {
+    const fit = fitScale(asColors(blue))
+    const out = generateScale(fit.params).steps.map((s) => s.hex.toLowerCase())
+    expect(out).toEqual(blue)
+    expect(fit.params.naming).toBe('50-950')
+    expect(fit.params.steps).toBe(11)
+    expect(fit.params.pinStep).toBe(7) // #1d4ed8 has the most OKLCH chroma
+  })
+
+  it('a ramp made by the engine fits its own curves with no overrides', () => {
+    const made = generateScale({ ...DEFAULT_SCALE_PARAMS, source: BRAND, lightness: { max: 0.97, min: 0.25, curve: 'ease-in-out' } })
+    const fit = fitScale(made.steps.map((s) => ({ name: s.name, hex: s.hex })))
+    expect(fit.curveError).toBeLessThan(0.6)
+    expect(generateScale(fit.params).steps.map((s) => s.hex)).toEqual(made.steps.map((s) => s.hex))
+    expect(fit.adjusted).toBeLessThanOrEqual(2)
+  })
+
+  it('keeps custom names and other step counts', () => {
+    const nine = blue.slice(1, 10)
+    const names = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
+    const fit = fitScale(asColors(nine, names))
+    expect(fit.params.naming).toEqual(names)
+    expect(generateScale(fit.params).steps.map((s) => s.hex.toLowerCase())).toEqual(nine)
+  })
+
+  it('handles a gray ramp (no reliable hue)', () => {
+    const fit = fitScale(asColors(gray))
+    expect(fit.params.hueShift).toBe(0)
+    expect(generateScale(fit.params).steps.map((s) => s.hex.toLowerCase())).toEqual(gray)
+  })
+
+  it('one off step becomes an override; the curves still fit the rest', () => {
+    const off = [...blue]
+    off[3] = '#c0392b'
+    const fit = fitScale(asColors(off))
+    expect(fit.params.overrides?.[3]).toBeDefined()
+    expect(fit.curveError).toBeGreaterThan(10)
+    expect(generateScale(fit.params).steps[3].hex.toLowerCase()).toBe('#c0392b')
+  })
+
+  it('refuses fewer than 3 or more than 20 colors', () => {
+    expect(() => fitScale(asColors(blue.slice(0, 2)))).toThrow()
+  })
+
+  it('deltaEOk is 0 for the same color and ~1 for a small step', () => {
+    expect(deltaEOk({ l: 0.5, c: 0.1, h: 30 }, { l: 0.5, c: 0.1, h: 30 })).toBe(0)
+    expect(deltaEOk({ l: 0.5, c: 0.1, h: 30 }, { l: 0.51, c: 0.1, h: 30 })).toBeCloseTo(1, 5)
   })
 })

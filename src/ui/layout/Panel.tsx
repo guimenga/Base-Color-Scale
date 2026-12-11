@@ -20,6 +20,8 @@ function ScaleHeader() {
   const pinned = model.result.pinIndex !== null ? model.result.steps[model.result.pinIndex] : null
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const moreRef = useRef<HTMLSpanElement>(null)
+  const { state } = useStore()
+  const from = model.config?.importedFrom ? state.local.variables?.collections.find((c) => c.id === model.config?.importedFrom?.collectionId)?.name : undefined
   return (
     <header class={styles.header}>
       <span class={styles.headerSwatch} style={{ background: model.result.source.hex }} aria-hidden="true" />
@@ -28,6 +30,7 @@ function ScaleHeader() {
         <p class={styles.headerSub}>
           {model.result.source.hex} · {pinned && pinned.pinned ? `pinned at ${pinned.name}` : 'hue only'}
           {model.config && areaOf(model.config) === 'playground' ? ' · Playground' : ''}
+          {from ? ` · from ${from}` : ''}
         </p>
       </div>
       {model.config ? (

@@ -1,6 +1,6 @@
 import { emit, on, once, showUI } from '@create-figma-plugin/utilities'
 
-import { addPalette } from './main/palette'
+import { addPalette, listPalettes } from './main/palette'
 import { selectedPaint, selectedSolidFill } from './main/selection'
 import { writeSemantic } from './main/semantic'
 import { deleteVariables, readVariables, writePrimitives } from './main/variables'
@@ -8,6 +8,8 @@ import { loadDocumentState, loadWindowSize, MIN_WINDOW, saveDocumentState, saveW
 import type {
   AddPaletteHandler,
   DeleteVariablesHandler,
+  PalettesInfoHandler,
+  ReadPalettesHandler,
   OperationResult,
   ReadVariablesHandler,
   VariablesInfoHandler,
@@ -57,9 +59,14 @@ export default async function (): Promise<void> {
   }
 
   /** Runs a write action, shows the toast and reports back. After variable writes, fresh variables go to the UI first so statuses never flash stale. */
+  const sendPalettes = (): void => {
+    emit<PalettesInfoHandler>('PALETTES_INFO', listPalettes())
+  }
+
   const run = (action: OperationResult['action'], label: string, work: () => Promise<OperationResult>): void => {
     const refresh = async (): Promise<void> => {
-      if (action !== 'palette') await sendVariables()
+      if (action === 'palette') sendPalettes()
+      else await sendVariables()
     }
     work()
       .then(async (result) => {
@@ -82,6 +89,7 @@ export default async function (): Promise<void> {
   on<ReadVariablesHandler>('READ_VARIABLES', () => {
     void sendVariables()
   })
+  on<ReadPalettesHandler>('READ_PALETTES', sendPalettes)
 
   on<NotifyHandler>('NOTIFY', (message) => {
     figma.notify(message, { timeout: 1500 })
@@ -92,10 +100,14 @@ export default async function (): Promise<void> {
     emit<SelectionChangedHandler>('SELECTION_CHANGED', hex ? { hasSolidFill: true, hex } : { hasSolidFill: false })
   }
   figma.on('selectionchange', sendSelection)
-  figma.on('currentpagechange', sendSelection)
+  figma.on('currentpagechange', () => {
+    sendSelection()
+    sendPalettes()
+  })
 
   once<UiReadyHandler>('UI_READY', () => {
     emit<StateLoadedHandler>('STATE_LOADED', loadDocumentState())
     sendSelection()
+    sendPalettes()
   })
 }

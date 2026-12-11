@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased — v0.4 (Read existing colors, palettes on the canvas)
+
+Spec: SPEC §14d. No mocks (decided). Plan: `docs/ROADMAP.md`.
+
+### Added
+- **Import existing colors:** Add scales has a **Variables** tab that lists color groups from this file's local collections (3–20 colors sharing a path, like `palette/blue/500`).
+  - Each group becomes a Library scale fitted to its colors with the new engine function `fitScale()`. Every color is kept exactly; steps the curves can't reach are kept as overrides ("exact, 3 steps set by hand").
+  - The scale is linked to the existing variables by id and checked for variables right away. Nothing is written until you edit it and "Add to library".
+  - Imported scales write **back to their own collection**, in place: only values change, names, scopes, publishing and code syntax stay. A new step is created next to its siblings with their settings. The Variables preview lists that collection beside Primitives.
+  - Collections with several modes import the default mode only, and the row says so ("Light mode only"). Groups that are aliases, already linked, or the wrong size are listed under "Not listed" with the reason.
+  - The scale's subtitle reads "from {collection}". Copies to Playground and duplicates drop the link.
+- **Palettes frame:** the first palette on a page creates a **Palettes** frame (vertical auto-layout, 80 px gap, hugging, transparent) at the viewport center. New palettes go into it, so they never overlap. It's found by plugin data, so renaming it is safe.
+- **Add all N palettes:** with 2 or more Library scales and no palette from this plugin on the current page, the footer offers it. One undo step, in rail order, with the Canvas options in use.
+- **Out-of-date palettes:** each palette stores a fingerprint of what it shows (colors, labels, layout). When a scale changes, the Output row says "· N out of date" and the footer offers **Update palettes**, which rebuilds them in place in one undo step. Checked on plugin focus, after palette writes and on page change; current page only.
+
+### Changed
+- Add scales tabs are shorter: "Suggested", "Harmony", "Color" (was "From a color") and "Variables", so four fit at the minimum width.
+- The Add scales popover moves up when its content grows (for example when "Not listed" opens), so its buttons stay on screen.
+- "Replace existing" now rebuilds every copy of a scale's palette on the page, not only the first.
+
+### Engine
+- New: `fitScale(colors)` and `deltaEOk(a, b)`. Existing outputs are unchanged; no fixtures moved. The spec said overrides past ΔE 0.5; as built, any difference becomes an override so imports are exact (SPEC §14d "As built").
+
 ## Unreleased — v0.3 (Library and Playground)
 
 Spec: SPEC §14c. Mocks: Figma page "v0.3 — Library + Playground". Plan: `docs/ROADMAP.md`.

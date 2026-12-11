@@ -3,7 +3,7 @@ import { emit, on } from '@create-figma-plugin/utilities'
 import { h } from 'preact'
 import { useEffect, useMemo, useReducer, useRef } from 'preact/hooks'
 
-import type { OperationResultHandler, ReadVariablesHandler, ResizeHandler, VariablesInfoHandler, SaveStateHandler, SelectionChangedHandler, StateLoadedHandler, UiReadyHandler } from '../types/events'
+import type { OperationResultHandler, PalettesInfoHandler, ReadPalettesHandler, ReadVariablesHandler, ResizeHandler, VariablesInfoHandler, SaveStateHandler, SelectionChangedHandler, StateLoadedHandler, UiReadyHandler } from '../types/events'
 import styles from './App.css'
 import { AreaBar } from './layout/AreaBar'
 import { Panel } from './layout/Panel'
@@ -44,10 +44,14 @@ export function App() {
       if (result.action === 'semantic') dispatch({ type: 'LOCAL', patch: { modeLimit: result.modeLimit === true } })
     })
     const offVars = on<VariablesInfoHandler>('VARIABLES_INFO', (info) => dispatch({ type: 'VARIABLES_INFO', info }))
+    const offPalettes = on<PalettesInfoHandler>('PALETTES_INFO', (palettes) => dispatch({ type: 'PALETTES_INFO', palettes }))
     emit<UiReadyHandler>('UI_READY')
     emit<ReadVariablesHandler>('READ_VARIABLES')
     // Variables edited in Figma's panel while the plugin is open show up once it has focus again.
-    const onFocus = (): void => emit<ReadVariablesHandler>('READ_VARIABLES')
+    const onFocus = (): void => {
+      emit<ReadVariablesHandler>('READ_VARIABLES')
+      emit<ReadPalettesHandler>('READ_PALETTES')
+    }
     window.addEventListener('focus', onFocus)
     return () => {
       window.removeEventListener('focus', onFocus)
@@ -55,6 +59,7 @@ export function App() {
       offSel()
       offResult()
       offVars()
+      offPalettes()
     }
   }, [])
 

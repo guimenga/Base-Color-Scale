@@ -18,6 +18,7 @@ The guiding question: **where does a scale live?** That decision (v0.3) comes be
 - **Sync status:** flag variables changed in Figma since the plugin wrote them, and rewrite them. Canvas palettes wait for v0.4.
 
 ## v0.3: Library and Playground
+- **Fix: the Variables tab doesn't scroll.** Long lists are cut off at the bottom. Likely cause: the panel clips its overflow (`overflow: hidden`) and the table area (`.tableWrap` in `src/ui/preview/variables.css`) never scrolls.
 - **Two areas:**
   - **Library:** scales tied to this file's variables.
   - **Playground:** free scales that never write variables. They can be added to the canvas, and promoted to Library.

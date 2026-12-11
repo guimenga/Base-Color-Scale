@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatRatio, generateScale } from '../engine/colorEngine'
+import { formatRatio, generateScale, STATUS_DEFAULTS, suggestScales } from '../engine/colorEngine'
 import type { PluginState, ScaleConfig } from '../types/state'
 import { areaOf, copyToPlayground, inArea, moveToLibrary, newScaleName, setArea } from './areas'
 import { deleteScale, duplicateScale, moveScale, newScaleConfig } from './scales'
@@ -14,6 +14,7 @@ import {
   resolveSlots,
   scaleKey,
   semanticVars,
+  setSlot,
   systemModel,
   validateRoleName,
 } from './system'
@@ -157,7 +158,8 @@ describe('custom roles (SPEC 14c)', () => {
     expect(validateRoleName('brand', 'pair', d.system)).toBe('taken')
     expect(validateRoleName('Accent', 'pair', d.system)).toBe('format')
     expect(validateRoleName('', 'pair', d.system)).toBe('empty')
-    expect(validateRoleName('info', 'pair', d.system)).toBeNull()
+    expect(validateRoleName('info', 'pair', d.system)).toBe('taken') // built-in since v0.3
+    expect(validateRoleName('promo', 'pair', d.system)).toBeNull()
   })
 
   it('auto-picks custom roles to their minimum in both modes', () => {
@@ -221,4 +223,51 @@ describe('custom roles (SPEC 14c)', () => {
     if (!back) throw new Error('migration failed')
     return back
   }
+})
+
+describe('optional info scale (v0.3)', () => {
+  it('is suggested as a plain blue, not ticked', () => {
+    const info = suggestScales({ l: 0.68, c: 0.2, h: 45 }).find((s) => s.name === 'info')
+    expect(info?.selectedByDefault).toBe(false)
+    expect(info?.kind).toBe('status')
+    expect(STATUS_DEFAULTS.info.h).toBe(250)
+  })
+
+  it('is not required: without it the system is complete and has no info role', () => {
+    const m = systemModel(doc(), gen)
+    expect(m.missing).toEqual([])
+    expect(m.slots.info).toBeNull()
+    expect(m.roles.map((r) => r.spec.name)).not.toContain('info')
+  })
+
+  it('an "info" scale fills the slot and adds the info pair, in Status', () => {
+    const d = doc()
+    d.scales.push(make('info', '#2F6FDB'))
+    const m = systemModel(d, gen)
+    expect(m.slots.info?.name).toBe('info')
+    const info = m.roles.find((r) => r.spec.name === 'info')
+    expect(info?.spec.group).toBe('status')
+    expect(info?.light.ratio).toBeGreaterThanOrEqual(4.5)
+    expect(info?.dark.ratio).toBeGreaterThanOrEqual(4.5)
+    expect(semanticVars(info!.spec).map((v) => v.name)).toEqual(['color/info', 'color/info-foreground'])
+    const plan = planSemantic(d, m, null, gen)
+    expect(plan.rows.map((r) => r.name)).toContain('color/info')
+  })
+
+  it('any Library scale can be picked for it, and Preview as can show one there', () => {
+    const picked = systemModel(setSlot(doc(), 'info', 'accent'), gen)
+    expect(picked.roles.find((r) => r.spec.name === 'info')?.light.surface.label).toMatch(/^accent\//)
+    const d = doc()
+    const teal = d.scales.find((s) => s.name === 'teal')!
+    const preview = systemModel(d, gen, { slot: 'info', scale: teal })
+    expect(preview.roles.find((r) => r.spec.name === 'info')?.light.surface.label).toMatch(/^teal\//)
+    expect(resolveSlots(d).info).toBeNull()
+  })
+
+  it('"None" keeps the slot empty, even with a scale named info', () => {
+    const d = doc()
+    d.scales.push(make('info', '#2F6FDB'))
+    expect(resolveSlots(setSlot(d, 'info', 'none')).info).toBeNull()
+    expect(systemModel(setSlot(d, 'info', 'none'), gen).roles.map((r) => r.spec.name)).not.toContain('info')
+  })
 })

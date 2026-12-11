@@ -79,6 +79,7 @@ export function SampleApp() {
   const vars = roleVars(sys.roles, mode, pick)
   const heights = [40, 62, 52, 80, 70, 96, 64, 88]
   const custom = sys.roles.filter((r) => r.spec.group === 'custom')
+  const hasInfo = sys.roles.some((r) => r.spec.name === 'info')
 
   return (
     <div class={styles.wrap}>
@@ -176,6 +177,16 @@ export function SampleApp() {
                 <span class={styles.alertText}>Payment failed — update your card</span>
                 <span class={styles.alertAction}>Fix</span>
               </div>
+              {hasInfo && (
+                <div class={cx(styles.alert, styles.alertInfo)} {...uses('info')}>
+                  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.2" />
+                    <path d="M8 7.5v3.5 M8 5v.5" fill="none" stroke="currentColor" stroke-width="1.2" />
+                  </svg>
+                  <span class={styles.alertText}>New: export reports as PDF</span>
+                  <span class={styles.alertAction}>Learn more</span>
+                </div>
+              )}
             </div>
 
             <div class={styles.col}>

@@ -404,7 +404,7 @@ Planned in `docs/ROADMAP.md`. Decisions from Dec 11, 2026 are marked **(decided)
 
 **Preview as… (UI tab)**
 - A pill in the preview bar of the UI tab, shown when the system is complete: "Preview as…", or "{scale} as {role}" while a preview is on.
-- It opens a popover: the **role** (brand, neutral, success, warning, critical: the scales the roles are built from) and the **scale** to show in it, from Library and Playground.
+- It opens a popover: the **role** (brand, neutral, success, warning, critical, info: the scales the roles are built from) and the **scale** to show in it, from Library and Playground.
 - The preview is temporary and changes nothing in the file **(decided)**. Only the sample app changes; auto-pick runs again on the swapped scale. The System panel keeps the saved roles and ratios. It stays on while you switch views and is cleared by Reset or when the plugin closes.
 - **Use for {role}** makes it real: the role's scale becomes the previewed one (the same as picking it under Scales). Library scales only; Playground scales are marked "preview only" and the button is disabled for them **(decided)**.
 
@@ -423,6 +423,14 @@ Planned in `docs/ROADMAP.md`. Decisions from Dec 11, 2026 are marked **(decided)
 - A selected custom role opens the pair editor, with **Remove role** besides Auto-pick and Reset (Reset goes back to the starting steps). Removing a role doesn't delete its variables from the file.
 - If a custom role's scale is deleted or moved to Playground, the role is kept but skipped, and its row says so with Remove.
 - The sample app shows custom roles in a small "Custom roles" strip at the bottom.
+
+**Info scale (optional, decided Dec 11, 2026)**
+- A sixth slot, **Info**, after Critical. It's optional: the system is complete without it, and "missing" never lists it.
+- Add scales suggests **info** as a plain blue (`oklch(0.6 0.15 250)`), unticked, with the same hue-gap warning as the other status scales.
+- The slot fills like the others: a scale picked by hand, else a Library scale named `info` or `information`. Its dropdown starts with **None**, which keeps it empty even when a scale named `info` exists.
+- With an info scale, the Status group gets an **info** pair built like success: info/600 · info/50 (Light), info/400 · info/950 (Dark), surface moves, 4.5:1. Variables `color/info` and `color/info-foreground`. Without one, the role is hidden and not written.
+- `info` is a built-in role name, so custom roles can't use it.
+- The sample app shows an info notice under the critical alert when the role exists.
 
 ## 15. Testing and QA
 

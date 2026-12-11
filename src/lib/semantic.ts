@@ -2,7 +2,7 @@
 import { variableName, webCodeSyntax, type ColorRef, type RGB, type ScaleResult } from '../engine/colorEngine'
 import type { PluginState, ScaleConfig, VariablePrefs } from '../types/state'
 import type { AliasTarget, BaseItem, FileCollection, SemanticItem, SemanticPayload, SystemIds, VariablesInfo, VariablesPlan } from '../types/variables'
-import { customRole, defaultSystem, semanticCodeSyntax, semanticVars, SLOTS, usedBase, type SystemModel } from './system'
+import { ALL_SLOTS, customRole, defaultSystem, semanticCodeSyntax, semanticVars, usedBase, type SystemModel } from './system'
 import { findCollection, planVariables, primitivesPayload } from './variables'
 
 export const SEMANTIC_NAME = 'Semantic'
@@ -43,7 +43,7 @@ function usedScales(doc: PluginState, model: SystemModel): ScaleConfig[] {
       }
     }
   }
-  for (const s of SLOTS) {
+  for (const s of ALL_SLOTS) {
     const c = model.slots[s]
     if (c) ids.add(c.id)
   }

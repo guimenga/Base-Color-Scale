@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 
 import { formatRatio, resolveRole, type ResolvedRole } from '../../engine/colorEngine'
 import { libraryScales } from '../../lib/areas'
-import { addCustomRole, customRoleSpec, roleNameMessage, scaleKey, semanticVars, SLOTS, validateRoleName, type SystemModel } from '../../lib/system'
+import { addCustomRole, ALL_SLOTS, customRoleSpec, roleNameMessage, scaleKey, semanticVars, validateRoleName, type SystemModel } from '../../lib/system'
 import type { CustomRoleKind } from '../../types/state'
 import { useStore } from '../store'
 import { ModeBadge, RoleChip, Sparkle } from './RoleBits'
@@ -24,7 +24,7 @@ export function AddRoleForm({ model, onDone }: { model: SystemModel; onDone: (ad
   const { state, dispatch } = useStore()
   const scales = libraryScales(state.doc)
   // Start from a scale no slot uses yet (e.g. an accent), else the first one.
-  const slotIds = new Set(SLOTS.map((s) => model.slots[s]?.id))
+  const slotIds = new Set(ALL_SLOTS.map((s) => model.slots[s]?.id))
   const [name, setName] = useState('')
   const [single, setSingle] = useState(false)
   const [use, setUse] = useState<'text' | 'line'>('text')

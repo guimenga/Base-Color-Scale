@@ -270,6 +270,11 @@
   color: var(--critical-fg);
 }
 
+.alertInfo {
+  background: var(--info);
+  color: var(--info-fg);
+}
+
 .alertText {
   flex: 1;
 }

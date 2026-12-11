@@ -407,10 +407,12 @@ export function scaleFromOklch(source: OKLCH, overrides: Partial<Omit<ScaleParam
 // Suggestions for extra scales (Add scales popover)
 // ---------------------------------------------------------------------------
 
-export const STATUS_DEFAULTS: Record<'success' | 'warning' | 'critical', OKLCH> = {
+export const STATUS_DEFAULTS: Record<'success' | 'warning' | 'critical' | 'info', OKLCH> = {
   success: { l: 0.62, c: 0.15, h: 150 },
   warning: { l: 0.75, c: 0.16, h: 80 },
   critical: { l: 0.6, c: 0.2, h: 27 },
+  /** A plain blue (v0.3). Optional in the color system. */
+  info: { l: 0.6, c: 0.15, h: 250 },
 }
 export const NEUTRAL_CHROMA = 0.012
 export const MIN_STATUS_HUE_GAP = 20
@@ -435,7 +437,8 @@ export function suggestScales(brand: OKLCH): ScaleSuggestion[] {
   })
   const out: ScaleSuggestion[] = [make('neutral', 'neutral', { l: 0.62, c: NEUTRAL_CHROMA, h: Math.round(brand.h) }, true)]
   for (const [name, src] of Object.entries(STATUS_DEFAULTS)) {
-    const s = make(name, 'status', src, true)
+    // info is optional in the color system (v0.3), so it's offered but not ticked.
+    const s = make(name, 'status', src, name !== 'info')
     const gap = hueDelta(brand.h, src.h)
     if (Math.abs(gap) < MIN_STATUS_HUE_GAP && brand.c >= 0.04) {
       const dir = gap === 0 ? -1 : Math.sign(gap)
@@ -498,6 +501,16 @@ export const DEFAULT_ROLES: RoleSpec[] = [
   { name: 'input', group: 'lines', kind: 'line', minRatio: 3, light: { surface: 'white', ink: R('neutral', 4), adjust: { part: 'ink', direction: 1 } }, dark: { surface: R('neutral', 9), ink: R('neutral', 6), adjust: { part: 'ink', direction: -1 } } },
   { name: 'ring', group: 'lines', kind: 'line', minRatio: 3, light: { surface: R('neutral', 0), ink: R('brand', 4), adjust: { part: 'ink', direction: 1 } }, dark: { surface: R('neutral', 10), ink: R('brand', 4), adjust: { part: 'ink', direction: -1 } } },
 ]
+
+/** The optional info role (v0.3): like success, on an "info" scale. Not in DEFAULT_ROLES, so resolving the defaults never needs that scale. */
+export const INFO_ROLE: RoleSpec = {
+  name: 'info',
+  group: 'status',
+  kind: 'pair',
+  minRatio: 4.5,
+  light: { surface: R('info', 6), ink: R('info', 0), adjust: { part: 'surface', direction: 1 } },
+  dark: { surface: R('info', 4), ink: R('info', 10), adjust: { part: 'surface', direction: -1 } },
+}
 
 export interface ResolvedColor {
   ref: ColorRef

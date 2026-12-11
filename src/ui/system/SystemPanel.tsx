@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 
 import type { ResolvedRole, RoleSpec } from '../../engine/colorEngine'
 import { libraryScales } from '../../lib/areas'
-import { removeCustomRole, resetAllRoles, setSlot, SLOT_LABELS, SLOTS } from '../../lib/system'
+import { ALL_SLOTS, NO_SCALE, OPTIONAL_SLOTS, removeCustomRole, resetAllRoles, setSlot, SLOT_LABELS } from '../../lib/system'
 import { formatRatio1 } from '../../lib/format'
 import { Menu } from '../components/Menu'
 import { Section } from '../components/Section'
@@ -33,8 +33,10 @@ export function SystemIcon() {
 }
 
 function SystemHeader() {
-  const { state, dispatch } = useStore()
-  const count = state.doc.system ? state.doc.system.roles.length : 12
+  const { dispatch } = useStore()
+  const sys = useSystem()
+  // Roles in use: info counts only with an info scale; skipped custom roles don't count.
+  const count = sys.missing.length === 0 ? sys.roles.length : 12
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const ref = useRef<HTMLSpanElement>(null)
   return (
@@ -87,20 +89,20 @@ function SystemHeader() {
 function SlotsSection({ sys, open, onToggle }: { sys: SystemView; open: boolean; onToggle: () => void }) {
   const { state, dispatch } = useStore()
   const options = libraryScales(state.doc).map((s) => ({ value: s.id, text: s.name }))
-  const summary = sys.missing.length > 0 ? `${sys.missing.length} missing` : SLOTS.map((s) => sys.slots[s]?.name).join(' · ')
+  const summary = sys.missing.length > 0 ? `${sys.missing.length} missing` : ALL_SLOTS.map((s) => sys.slots[s]?.name).filter(Boolean).join(' · ')
   return (
     <Section id="slots" title="Scales" summary={summary} open={open} onToggle={onToggle}>
       <div class={styles.slots}>
-        {SLOTS.map((slot) => (
+        {ALL_SLOTS.map((slot) => (
           <div key={slot} class={styles.slot}>
             <span class={styles.slotLabel} id={`slot-${slot}`}>
               {SLOT_LABELS[slot]}
             </span>
             <Dropdown
               aria-labelledby={`slot-${slot}`}
-              options={options}
-              value={sys.slots[slot]?.id ?? null}
-              placeholder="Missing"
+              options={OPTIONAL_SLOTS.includes(slot) ? [{ value: NO_SCALE, text: 'None' }, '-', ...options] : options}
+              value={sys.slots[slot]?.id ?? (OPTIONAL_SLOTS.includes(slot) && state.doc.system?.slots?.[slot] === NO_SCALE ? NO_SCALE : null)}
+              placeholder={OPTIONAL_SLOTS.includes(slot) ? 'None (optional)' : 'Missing'}
               onValueChange={(v: string) => dispatch({ type: 'UPDATE_DOC', update: (doc) => setSlot(doc, slot, v) })}
             />
           </div>

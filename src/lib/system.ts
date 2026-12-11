@@ -1,6 +1,7 @@
 /** Color system (SPEC §13, R7/R8): slots, roles with hand edits, and the semantic variables they become. */
 import {
-  DEFAULT_ROLES,
+  DEFAULT_ROLES as ENGINE_DEFAULT_ROLES,
+  INFO_ROLE,
   resolveRoles,
   type ColorRef,
   type ModeRule,
@@ -13,7 +14,16 @@ import {
 import type { CustomRole, CustomRoleKind, PluginState, ScaleConfig, Slot, SystemConfig } from '../types/state'
 import { libraryScales } from './areas'
 
+/** Built-in roles: the engine defaults plus the optional info role (shown only when an info scale exists). */
+const DEFAULT_ROLES: RoleSpec[] = [...ENGINE_DEFAULT_ROLES, INFO_ROLE]
+
+/** Slots the system needs. */
 export const SLOTS: Slot[] = ['brand', 'neutral', 'success', 'warning', 'critical']
+/** Every slot, including the optional info. */
+export const ALL_SLOTS: Slot[] = [...SLOTS, 'info']
+export const OPTIONAL_SLOTS: Slot[] = ['info']
+/** Stored for an optional slot the user set to "None", so a scale named "info" isn't picked up by name. */
+export const NO_SCALE = 'none'
 
 export const SLOT_LABELS: Record<Slot, string> = {
   brand: 'Brand',
@@ -21,6 +31,7 @@ export const SLOT_LABELS: Record<Slot, string> = {
   success: 'Success',
   warning: 'Warning',
   critical: 'Critical',
+  info: 'Info',
 }
 
 /** Names that fill a slot when nothing was picked, in order of preference. */
@@ -30,6 +41,7 @@ const SLOT_NAMES: Record<Slot, string[]> = {
   success: ['success', 'positive'],
   warning: ['warning', 'caution'],
   critical: ['critical', 'destructive', 'danger', 'error'],
+  info: ['info', 'information'],
 }
 
 export function defaultSystem(): SystemConfig {
@@ -50,13 +62,17 @@ export function resolveSlots(doc: PluginState): Record<Slot, ScaleConfig | null>
   // Roles are built from Library scales only (SPEC 14c).
   const scales = libraryScales(doc)
   const out = {} as Record<Slot, ScaleConfig | null>
-  for (const slot of SLOTS) {
+  for (const slot of ALL_SLOTS) {
     const id = picked[slot]
+    if (id === NO_SCALE && OPTIONAL_SLOTS.includes(slot)) {
+      out[slot] = null
+      continue
+    }
     const byId = id ? scales.find((s) => s.id === id) : undefined
     out[slot] = byId ?? SLOT_NAMES[slot].map((n) => scales.find((s) => s.name === n)).find((s) => s !== undefined) ?? null
   }
   if (!out.brand) {
-    const used = new Set(SLOTS.map((s) => out[s]?.id).filter(Boolean))
+    const used = new Set(ALL_SLOTS.map((s) => out[s]?.id).filter(Boolean))
     out.brand = scales.find((s) => !used.has(s.id)) ?? null
   }
   return out
@@ -110,7 +126,7 @@ export function systemModel(doc: PluginState, generate: (c: ScaleConfig) => Scal
     labels[scaleKey(c.id)] = c.name
     byKey.set(scaleKey(c.id), c)
   }
-  for (const slot of SLOTS) {
+  for (const slot of ALL_SLOTS) {
     const c = slots[slot]
     if (!c) continue
     steps[slot] = steps[scaleKey(c.id)]
@@ -126,7 +142,8 @@ export function systemModel(doc: PluginState, generate: (c: ScaleConfig) => Scal
       ? resolveRoles(
           steps,
           effectiveRoles(doc.system)
-            .filter((r) => !skipped.includes(r.name))
+            // Custom roles without their scale are skipped; info only shows with an info scale.
+            .filter((r) => !skipped.includes(r.name) && (r.name !== INFO_ROLE.name || slots.info !== null))
             .map((r) => {
               const ok = [r.light.surface, r.light.ink, r.dark.surface, r.dark.ink].every(known)
               return ok ? r : (startingSpec(doc.system, r.name) ?? r)
@@ -317,7 +334,7 @@ export function migrateSystem(raw: unknown): SystemConfig | null {
   if (custom.length > 0) out.custom = custom
   if (typeof r.slots === 'object' && r.slots !== null) {
     const slots: Partial<Record<Slot, string>> = {}
-    for (const s of SLOTS) {
+    for (const s of ALL_SLOTS) {
       const v = (r.slots as Record<string, unknown>)[s]
       if (typeof v === 'string') slots[s] = v
     }

@@ -3,7 +3,7 @@ import { h } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 
 import { areaOf, inArea } from '../../lib/areas'
-import { setSlot as saveSlot, SLOTS } from '../../lib/system'
+import { ALL_SLOTS, setSlot as saveSlot } from '../../lib/system'
 import type { ScaleConfig, Slot } from '../../types/state'
 import { MiniRamp } from '../components/MiniRamp'
 import { useStore } from '../store'
@@ -46,7 +46,9 @@ export function PreviewAs() {
     popRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()
     const onDown = (e: MouseEvent): void => {
       const t = e.target as Node
-      if (!popRef.current?.contains(t) && !pillRef.current?.contains(t)) close(false)
+      // The Role dropdown's menu is rendered in a portal outside the plugin root: picking from it is not "outside".
+      const inApp = document.getElementById('create-figma-plugin')?.contains(t) ?? true
+      if (inApp && !popRef.current?.contains(t) && !pillRef.current?.contains(t)) close(false)
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
@@ -59,7 +61,7 @@ export function PreviewAs() {
     dispatch({ type: 'LOCAL', patch: { previewAs: same ? null : { slot: forSlot, scaleId: scale.id } } })
   }
   const onSlot = (v: string): void => {
-    const next = SLOTS.find((s) => s === v) ?? 'brand'
+    const next = ALL_SLOTS.find((s) => s === v) ?? 'brand'
     setSlotLocal(next)
     // Keep the scale being previewed, now in the other slot.
     if (previewed) choose(previewed, next)
@@ -132,7 +134,8 @@ export function PreviewAs() {
             </span>
             <Dropdown
               aria-labelledby="preview-as-role"
-              options={SLOTS.map((s) => ({ value: s, text: `${s} · uses ${sys.slots[s]?.name ?? '—'}` }))}
+              propagateEscapeKeyDown={false}
+              options={ALL_SLOTS.map((s) => ({ value: s, text: `${s} · uses ${sys.slots[s]?.name ?? 'nothing yet'}` }))}
               value={slot}
               onValueChange={onSlot}
             />

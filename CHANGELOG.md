@@ -22,18 +22,25 @@ Spec: SPEC §14c. Mocks: Figma page "v0.3 — Library + Playground". Plan: `docs
   - The pair editor works on custom roles too, with **Remove role**. Removing a role leaves its variables in the file.
   - A custom role whose scale is deleted or moved to Playground is skipped, and its row offers Remove.
   - The sample app shows custom roles in a "Custom roles" strip.
+- **Info scale (optional):** a sixth slot, Info, for a blue status scale.
+  - Add scales suggests **info** (blue, 250°), unticked. Existing systems stay complete without it.
+  - With an info scale, Status gets an **info** pair (`color/info`, `color/info-foreground`), built like success. The slot's **None** choice keeps it empty.
+  - Preview as… can show any scale as info, and the sample app shows an info notice when the role exists.
 
 ### Fixed
 - **Variables tab:** long lists now scroll, with a sticky header.
+- **Preview as…:** the Role dropdown didn't open. Its menu was drawn behind the popover (found in review).
 - **Duplicate:** a copy no longer carries the original's recorded variable values.
 - **Role rows** read their ratios to screen readers with the floored format, like the visible text.
 
 ### Engine
-- `RoleSpec.group` accepts `'custom'`. No output changed; the existing fixtures are untouched.
+- `RoleSpec.group` accepts `'custom'`.
+- `STATUS_DEFAULTS.info` (`oklch(0.6 0.15 250)`) and `INFO_ROLE`. `suggestScales` returns info as a sixth suggestion, not selected by default. `DEFAULT_ROLES` is unchanged, so the role fixtures are untouched.
 
 ### Decisions (Dec 11, 2026)
 - Playground scales are stored in the file. All existing scales stay in Library; Playground starts empty.
 - Custom roles can be a pair or a single color, chosen per role.
+- The info scale is optional: the role appears only when an info scale exists.
 - "Preview as…" is temporary and applies to the UI tab only, with a button to save it. Moving to Library moves the scale (it isn't copied). Roles use Library scales only.
 
 ## Unreleased — v0.2 (picker and sync)

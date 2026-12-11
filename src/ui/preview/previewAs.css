@@ -38,7 +38,8 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 10;
+  /* Above the sample app (no z-index), below the Role dropdown menu, which the UI library portals to <body> at z-index 2. */
+  z-index: 1;
   width: 260px;
   display: flex;
   flex-direction: column;

@@ -171,7 +171,8 @@ describe('semantic plan', () => {
     const back = migrateState(JSON.stringify(next))
     expect(back?.system?.variableIds).toEqual({ 'color/background': 'X' })
     expect(back?.system?.baseIds).toEqual({ white: 'W' })
-    expect(back?.system?.roles).toHaveLength(12)
+    // 12 roles in use plus the optional info role, stored for when an info scale is added (v0.3).
+    expect(back?.system?.roles).toHaveLength(13)
   })
 
   it('migrates an old stored system: unknown roles dropped, missing ones restored', () => {

@@ -30,8 +30,8 @@ export interface ScaleConfig {
   area?: ScaleArea
 }
 
-/** The scales the roles are built from (SPEC §13). */
-export type Slot = 'brand' | 'neutral' | 'success' | 'warning' | 'critical'
+/** The scales the roles are built from (SPEC §13). info is optional (v0.3). */
+export type Slot = 'brand' | 'neutral' | 'success' | 'warning' | 'critical' | 'info'
 
 /** A custom role (v0.3): a pair like brand, or a single color used as text or as a line. */
 export type CustomRoleKind = 'pair' | 'text' | 'line'
